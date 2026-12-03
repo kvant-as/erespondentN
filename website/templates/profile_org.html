@@ -31,6 +31,16 @@
                 {% endif %}
             </div>
 
+            {% if needs_okpo %}
+            <div class="pf-okpo-alert" role="alert">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                <div>
+                    <b>Укажите код ОКПО организации</b>
+                    <span>Без него раздел отчётов недоступен. Поле ниже — 12 цифр.</span>
+                </div>
+            </div>
+            {% endif %}
+
             {% if org %}
             <div class="pf-rows">
                 <div class="pf-row">
@@ -45,7 +55,29 @@
                     <span class="pf-row-label" title="Учётный номер плательщика">УНП</span>
                     <input class="pf-input" type="text" value="{{ org.ynp or 'Нет данных' }}">
                 </div>
-                {% if not current_user.is_region_auditor and not current_user.is_reader %}
+                {% if needs_okpo %}
+                <div class="pf-row pf-row-top" id="okpo">
+                    <span class="pf-row-label" title="Общегосударственный классификатор предприятий и организаций">ОКПО <span class="required-mark">&#42;</span></span>
+                    <form class="pf-row-control pf-okpo-form" action="{{ url_for('views.profile_org_okpo') }}" method="POST" novalidate>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="pf-inline">
+                            <div class="pf-okpo-field">
+                                <input class="pf-input" type="text" name="okpo" id="okpo_input"
+                                       inputmode="numeric" autocomplete="off" maxlength="12" pattern="\d{12}"
+                                       placeholder="12 цифр, например 100123456000"
+                                       aria-describedby="okpo_hint" required autofocus>
+                                <span class="pf-okpo-count" aria-hidden="true">0/12</span>
+                            </div>
+                            <button type="submit" class="pf-inline-btn pf-okpo-save" id="okpo_save" title="Сохранить код ОКПО" aria-label="Сохранить код ОКПО" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                            </button>
+                        </div>
+                        <span class="pf-okpo-hint" id="okpo_hint" aria-live="polite">
+                            <span class="pf-okpo-msg">Код ОКПО не приходит из ЕГР — введите его сами. Изменить сохранённый код сможет только администратор.</span>
+                        </span>
+                    </form>
+                </div>
+                {% elif not current_user.is_region_auditor and not current_user.is_reader %}
                 <div class="pf-row">
                     <span class="pf-row-label" title="Общегосударственный классификатор предприятий и организаций">ОКПО</span>
                     <input class="pf-input" type="text" value="{{ org.okpo or 'Нет данных' }}">
@@ -170,6 +202,41 @@
             message.hidden = false;
         }
     } catch (e) {}
+
+    // Ввод ОКПО: только цифры, ровно 12, 4-я с конца — 1..7 (как validate_okpo на сервере)
+    var okpoInput = document.getElementById('okpo_input');
+    if (okpoInput) {
+        var okpoSave = document.getElementById('okpo_save');
+        var okpoHint = document.getElementById('okpo_hint');
+        var okpoCount = okpoInput.form.querySelector('.pf-okpo-count');
+        var okpoMsg = okpoHint.querySelector('.pf-okpo-msg');
+        var okpoDefault = okpoMsg.textContent;
+        var okpoCheck = function () {
+            var digits = okpoInput.value.replace(/\D/g, '').slice(0, 12);
+            if (okpoInput.value !== digits) okpoInput.value = digits;
+            var error = '';
+            if (digits.length === 12 && '1234567'.indexOf(digits.charAt(8)) === -1) {
+                error = '4-я цифра с конца в коде ОКПО должна быть от 1 до 7';
+            }
+            var ok = digits.length === 12 && !error;
+            okpoCount.textContent = digits.length + '/12';
+            okpoMsg.textContent = error || okpoDefault;
+            okpoHint.classList.toggle('is-error', !!error);
+            okpoCount.classList.toggle('is-error', !!error);
+            okpoCount.classList.toggle('is-full', ok);
+            okpoInput.classList.toggle('is-invalid', !!error);
+            okpoInput.classList.toggle('is-valid', ok);
+            okpoInput.setAttribute('aria-invalid', error ? 'true' : 'false');
+            okpoSave.disabled = !ok;
+            return ok;
+        };
+        okpoInput.addEventListener('input', okpoCheck);
+        okpoInput.form.addEventListener('submit', function (e) {
+            if (!okpoCheck()) { e.preventDefault(); okpoInput.focus(); return; }
+            okpoSave.disabled = true;
+        });
+        okpoCheck();
+    }
 
     var modal = document.getElementById('changeOrgModal');
     var openBtn = document.getElementById('orgChangeBtn');

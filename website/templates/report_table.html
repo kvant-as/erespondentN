@@ -168,7 +168,8 @@
         <div class="modal-header review-modal-header">
             {% if current_report %}
             <dl class="review-modal-meta">
-                <div class="review-modal-meta-org"><dt>Организация</dt><dd>{{ review_org_head.full_name if review_org_head else 'не указана' }}</dd></div>
+                {% set review_org_name = review_org_head.full_name if review_org_head and review_org_head.full_name else 'не указана' %}
+                <div class="review-modal-meta-org"><dt>Организация</dt><dd title="{{ review_org_name }}">{{ review_org_name }}</dd></div>
                 {% if review_org_head and review_org_head.ynp %}<div><dt>УНП</dt><dd>{{ review_org_head.ynp }}</dd></div>{% endif %}
                 {% if review_org_head and review_org_head.okpo %}<div><dt>ОКПО</dt><dd>{{ review_org_head.okpo }}</dd></div>{% endif %}
                 <div><dt>Период</dt><dd>{{ current_report.quarter }} квартал {{ current_report.year }} г.</dd></div>

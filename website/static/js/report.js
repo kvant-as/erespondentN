@@ -677,7 +677,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (pushHistory && table.dataset.reportType === type) return;
 
         sectionLoading = true;
-        table.classList.add('is-loading');
+        // Скелетон показываем, только если ответ задерживается — иначе при
+        // быстрой загрузке он лишь мигнёт.
+        var skeletonTimer = setTimeout(function() { showSectionSkeleton(tbody); }, 150);
         try {
             var resp = await fetch(href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             if (!resp.ok || resp.redirected) throw new Error('bad response');
@@ -716,9 +718,35 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (e) {
             window.location.href = href;
         } finally {
+            clearTimeout(skeletonTimer);
             sectionLoading = false;
-            table.classList.remove('is-loading');
+            table.removeAttribute('aria-busy');
         }
+    }
+
+    // Строки-заглушки на время загрузки раздела: столько же, сколько было
+    // строк (3–8), чтобы таблица не прыгала по высоте.
+    function showSectionSkeleton(tbody) {
+        var count = Math.min(8, Math.max(3, tbody.querySelectorAll('tr.section_row').length));
+        var cells = '<td><span class="sk sk-grip"></span></td>' +
+            '<td><span class="sk sk-name"></span></td>' +
+            '<td><span class="sk sk-short"></span></td>' +
+            '<td><span class="sk sk-short"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td><span class="sk sk-short"></span></td>' +
+            '<td><span class="sk"></span></td>' +
+            '<td colspan="2"></td>';
+        var rows = '';
+        for (var i = 0; i < count; i++) {
+            rows += '<tr class="section-skeleton-row" aria-hidden="true">' + cells + '</tr>';
+        }
+        tbody.innerHTML = rows;
+        tbody.closest('table').setAttribute('aria-busy', 'true');
     }
 
     document.querySelectorAll('[data-report-section]').forEach(function(li) {

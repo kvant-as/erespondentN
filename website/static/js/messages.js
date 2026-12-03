@@ -24,30 +24,31 @@ function showMessageLoading() {
     const container = document.getElementById('messagesContainer');
     if (!container) return;
 
-    const existingLoader = container.querySelector('.message-loader');
-    if (existingLoader) return;
+    if (container.querySelector('.message-loader')) return;
+
+    // Если сообщения уже показаны, обновляем их тихо: скелетон поверх
+    // готового списка только заставил бы его прыгать.
+    if (container.querySelector('.mes:not(.empty)')) return;
 
     const loaderDiv = document.createElement('div');
     loaderDiv.className = 'message-loader';
-    loaderDiv.innerHTML = `
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 16px;">
-            <div class="loader-pulse-small"></div>
-            <div class="loading-text">Загрузка сообщений...</div>
-        </div>
-    `;
+    loaderDiv.setAttribute('role', 'status');
+    loaderDiv.setAttribute('aria-busy', 'true');
+    loaderDiv.innerHTML = '<span class="visually-hidden">Загрузка сообщений…</span>' +
+        Array.from({ length: 4 }, () => `
+        <div class="mes mes-skeleton" aria-hidden="true">
+            <div class="message_header">
+                <div class="time_mes">
+                    <span class="sk sk-date"></span>
+                    <span class="sk sk-time"></span>
+                </div>
+            </div>
+            <span class="sk sk-line"></span>
+            <span class="sk sk-line sk-line-short"></span>
+        </div>`).join('');
 
-    const messages = container.querySelectorAll('.mes:not(.message-loader)');
-    if (messages.length === 0 || container.querySelector('.mes.empty')) {
-        container.innerHTML = '';
-        container.appendChild(loaderDiv);
-    } else {
-        const firstMessage = container.querySelector('.mes');
-        if (firstMessage) {
-            container.insertBefore(loaderDiv, firstMessage);
-        } else {
-            container.appendChild(loaderDiv);
-        }
-    }
+    container.innerHTML = '';
+    container.appendChild(loaderDiv);
 }
 
 function hideMessageLoading() {

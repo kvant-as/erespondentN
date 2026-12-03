@@ -332,10 +332,19 @@
     padding-right: 48px;
   }
   .review-modal-meta {
-    gap: 8px 20px;
+    gap: 6px;
   }
-  .review-modal-meta-org {
+  .review-modal-meta > div {
+    flex: 1 1 0;
+    min-width: 90px;
+    padding: 7px 10px;
+  }
+  .review-modal-meta > .review-modal-meta-org {
     flex-basis: 100%;
+    max-width: none;
+  }
+  .review-modal-meta-org dd {
+    white-space: normal;
   }
   .review-modal-print {
     order: 3;
