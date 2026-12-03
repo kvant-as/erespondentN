@@ -125,13 +125,13 @@
         </div>
         <div class="filters-area">
             <div class="af-mode" role="radiogroup" aria-label="Искать по">
-                <button type="button" class="af-mode-btn is-active" role="radio" aria-checked="true" data-search-mode="name" data-placeholder="Название">Наименование</button>
+                <button type="button" class="af-mode-btn is-active" role="radio" aria-checked="true" data-search-mode="name" data-placeholder="Наименование">Наименование</button>
                 <button type="button" class="af-mode-btn" role="radio" aria-checked="false" data-search-mode="okpo" data-placeholder="Код ОКПО">ОКПО</button>
                 <button type="button" class="af-mode-btn" role="radio" aria-checked="false" data-search-mode="unp" data-placeholder="Номер УНП">УНП</button>
             </div>
             <label class="af-field">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                <input type="search" id="audit-search" class="af-input" placeholder="Название" autocomplete="off" aria-label="Поиск отчётов">
+                <input type="search" id="audit-search" class="af-input" placeholder="Наименование" autocomplete="off" aria-label="Поиск отчётов">
             </label>
             <div class="af-select af-select--region">
             <div class="custom-dropdown" id="region-dropdown">
@@ -181,9 +181,27 @@
                 <a class="audit-single-link" href="{{ url_for('views.audit_area', status=status_reports, year=year_filter or None, quarter=quarter_filter or None) }}">Показать все отчёты</a>
             </div>
             {% endif %}
-            <div id="loading-spinner" class="loading-spinner" style="display: none;">
-                <div class="loader-pulse"></div>
-                <div class="loading-text">Загрузка отчётов...</div>
+            {# Скелетон таблицы на время загрузки. JS показывает/скрывает его через style.display #}
+            <div id="loading-spinner" class="report-skeleton" style="display: none;" role="status" aria-live="polite" aria-busy="true">
+                <span class="visually-hidden">Загрузка отчётов…</span>
+                <div class="report-skeleton-row report-skeleton-head" aria-hidden="true">
+                    <span></span><span></span>
+                    <span class="sk"></span><span class="sk"></span><span class="sk"></span>
+                    <span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span>
+                </div>
+                {% for _ in range(10) %}
+                <div class="report-skeleton-row" aria-hidden="true">
+                    <span class="sk sk-dot"></span>
+                    <span class="sk sk-icon"></span>
+                    <span class="sk sk-name"></span>
+                    <span class="sk"></span>
+                    <span class="sk"></span>
+                    <span class="sk sk-short"></span>
+                    <span class="sk sk-short"></span>
+                    <span class="sk"></span>
+                    <span class="sk sk-pill"></span>
+                </div>
+                {% endfor %}
             </div>
             <div id="reports-content" style="display: none;">
                 <table class="table-report-area" id="report-table">
@@ -366,34 +384,39 @@
             <h3 class="change-position">Экспорт одобренных отчетов</h3>
             {{ icons.icon_close() }}
         </div>
-        <div id="export-loading" class="export-loading" style="display: none;">
-            <div class="loader-pulse"></div>
-            <div class="loading-text">Подготовка архива...</div>
-        </div>
-        
-        <form id="export_form" method="POST">
+        <form id="export_form" method="POST" class="export-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="year_filter" value="{% if year_filter == '' and quarter_filter == '' %}{% else %}{{ year_filter }}{% endif %}">         
             <input type="hidden" name="quarter_filter" value="{% if year_filter == '' and quarter_filter == '' %}{% else %}{{ quarter_filter }}{% endif %}">
             
             {% if current_user.is_admin or current_user.is_reader %}
             <div class="export-region-filter">
-                <label class="export-region-label">Фильтр по региону</label>
-                <select name="export_region" id="export_region" class="export-region-select">
-                    <option value="">Все регионы</option>
-                    <option value="1">Брестская область</option>
-                    <option value="2">Витебская область</option>
-                    <option value="3">Гомельская область</option>
-                    <option value="4">Гродненская область</option>
-                    <option value="5">г. Минск</option>
-                    <option value="6">Минская область</option>
-                    <option value="7">Могилевская область</option>
-                </select>
+                <span class="export-region-label" id="export_region_label">Регион</span>
+                <div class="region-picker" id="region_picker">
+                    <input type="hidden" name="export_region" id="export_region" value="">
+                    <button type="button" class="region-picker-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="export_region_label region_picker_value">
+                        <svg class="region-picker-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                        <span class="region-picker-value" id="region_picker_value">Все регионы</span>
+                        <svg class="region-picker-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="region-picker-popover" role="listbox" aria-labelledby="export_region_label" hidden>
+                        <button type="button" class="region-option region-option-all" role="option" data-value="" aria-selected="true">Все регионы</button>
+                        <div class="region-picker-grid">
+                            <button type="button" class="region-option" role="option" data-value="1" aria-selected="false">Брестская область</button>
+                            <button type="button" class="region-option" role="option" data-value="2" aria-selected="false">Витебская область</button>
+                            <button type="button" class="region-option" role="option" data-value="3" aria-selected="false">Гомельская область</button>
+                            <button type="button" class="region-option" role="option" data-value="4" aria-selected="false">Гродненская область</button>
+                            <button type="button" class="region-option" role="option" data-value="5" aria-selected="false">г. Минск</button>
+                            <button type="button" class="region-option" role="option" data-value="6" aria-selected="false">Минская область</button>
+                            <button type="button" class="region-option" role="option" data-value="7" aria-selected="false">Могилевская область</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             {% endif %}
             <div class="format-selection-label">
-                <span class="format-selection-title">Выберите формат экспорта</span>
-                <span class="format-selection-required">Обязательно</span>
+                <span class="format-selection-title">Формат экспорта</span>
+                <span class="format-selection-hint">выберите один</span>
             </div>
             <div class="format-options">
                 <label class="format-option">
@@ -401,9 +424,10 @@
                     <div class="format-option-content">
                         {{ icons.icon_file() }}
                         <div class="format-text">
-                            <span class="format-title">Формат .dbf</span>
+                            <span class="format-title">.dbf</span>
                             <span class="format-description">База данных для других систем</span>
                         </div>
+                        <span class="format-check" aria-hidden="true"></span>
                     </div>
                 </label>
                 <label class="format-option">
@@ -411,19 +435,29 @@
                     <div class="format-option-content">
                         {{ icons.icon_file() }}
                         <div class="format-text">
-                            <span class="format-title">Формат .xml</span>
+                            <span class="format-title">.xml</span>
                             <span class="format-description">Универсальный формат для обмена данными</span>
                         </div>
+                        <span class="format-check" aria-hidden="true"></span>
                     </div>
                 </label>
             </div>
-            
-            <div class="model_but_area between">
-                <button type="submit" class="app-btn" id="export_submit_btn">
-                    {{ icons.icon_upload() }}
-                    <span>Экспортировать</span>
-                </button>
+
+            <div id="export-progress" class="export-progress" hidden>
+                <div class="export-progress-head">
+                    <span class="export-progress-status">Запуск экспорта...</span>
+                    <span class="export-progress-percent">0%</span>
+                </div>
+                <div class="export-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="export-progress-bar"></div>
+                </div>
+                <div class="export-progress-message"></div>
             </div>
+
+            <button type="submit" class="app-btn export-submit-btn" id="export_submit_btn" disabled>
+                {{ icons.icon_upload() }}
+                <span>Выберите формат</span>
+            </button>
         </form>
     </div>
 </div>
