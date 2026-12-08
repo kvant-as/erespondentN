@@ -15,6 +15,17 @@
   <body>  
     {% import 'macros/svg_icons.html' as icons %}
     {% import 'macros/content.html' as content %}
+    {# Новогодний режим (static/js/snow.js) — пункт меню с переключателем. #}
+    {% macro newyear_toggle() %}
+                    <button type="button" class="newyear-toggle" role="switch" aria-checked="false" data-newyear-toggle>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2v20M4.93 6.5l14.14 11M4.93 17.5l14.14-11"/>
+                            <path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3.6 9.4l3.4.9-.9 3.4M20.4 14.6l-3.4-.9.9-3.4M3.6 14.6l3.4-.9-.9-3.4M20.4 9.4l-3.4.9.9 3.4"/>
+                        </svg>
+                        <span>Новогодний режим</span>
+                        <span class="newyear-switch" aria-hidden="true"></span>
+                    </button>
+    {% endmacro %}
     <div class="overlay hidden"></div>
     {% if not hide_header %}
     <header class="fixed-header">
@@ -152,9 +163,11 @@
                         {{ icons.icon_faq() }}
                         <span>Ответы на вопросы</span>
                     </button>
-                    
+
+                    {{ newyear_toggle() }}
+
                     <hr>
-                    
+
                     <button onclick="window.location.href='/logout'">
                         {{ icons.icon_logout() }}
                         <span>Выйти</span>
@@ -180,9 +193,11 @@
                         {{ icons.icon_faq() }}
                         <span>Ответы на вопросы</span>
                     </button>
-                    
+
+                    {{ newyear_toggle() }}
+
                     <hr>
-                    
+
                     <button onclick="window.location.href='/login'">
                         {{ icons.icon_login() }}
                         <span>Войти в аккаунт</span>
@@ -278,9 +293,11 @@
 
     {% block javascript %}
       <script src="{{ url_for('cm_assets.static', filename='js/message-flash.js') }}"></script>
+      {# cookie.js — раньше base.js: base.js спрашивает CookieConsent #}
+      <script src="{{ url_for('static', filename='js/cookie.js') }}"></script>
       <script src="{{ url_for('static', filename='js/base.js') }}"></script>
       <script src="{{ url_for('static', filename='js/period.js') }}"></script>
-      <script src="{{ url_for('static', filename='js/cookie.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/snow.js') }}"></script>
       <script>
         document.addEventListener('DOMContentLoaded', () => {
             // erespondentN хранит иконки уведомлений по другому пути
@@ -520,22 +537,112 @@
     </div>
     {% endif %}
 
-    <div id="cookie-consent-banner" class="cookie-banner" style="display: none;">
+    {#  Cookie: баннер + окно настроек (static/js/cookie.js :: CookieConsent),
+        так же, как в enPlans. По Закону РБ № 99-З и разъяснениям НЦЗПД:
+        необходимые (технические) cookie работают без согласия, остальные —
+        только после согласия; «Отклонить» так же доступна, как «Принять»
+        (на первом уровне, без захода в настройки); согласие — отдельно по
+        каждой цели; выбор можно изменить в любой момент (ссылка «Настройки
+        cookie» в подвале). Аналитических и рекламных cookie ErespondentN не
+        использует — если они появятся, добавить сюда отдельную категорию
+        с переключателем. #}
+    {% set session_days = config.PERMANENT_SESSION_LIFETIME.days if config.PERMANENT_SESSION_LIFETIME else 31 %}
+    <section id="cookie-consent-banner" class="cookie-banner" aria-labelledby="cookie-banner-title" hidden>
         <div class="cookie-banner-content">
             <div class="cookie-banner-text">
-                <p>Мы используем файлы cookie для улучшения работы сайта. Продолжая использовать наш сайт, вы соглашаетесь с <a href="{{ url_for('static', filename='files/user_agreement/user_agreement.pdf') }}" download="user_agreement.pdf">
-                            пользовательским соглашением</a>.</p>
+                <h2 class="cookie-banner-title" id="cookie-banner-title">Мы используем файлы cookie</h2>
+                <p>
+                    Необходимые cookie обеспечивают вход в систему и защиту данных — они работают всегда.
+                    Функциональные запоминают ваши настройки интерфейса, их мы используем только с вашего согласия.
+                    Аналитических и рекламных cookie на сайте нет.
+                </p>
+                <p class="cookie-banner-links">
+                    <button type="button" class="cookie-link" data-cookie-action="settings">Какие cookie и зачем</button>
+                    <a class="cookie-link" href="{{ url_for('static', filename='files/user_agreement/user_agreement.pdf') }}" target="_blank" rel="noopener">Пользовательское соглашение</a>
+                </p>
             </div>
             <div class="cookie-banner-buttons">
-                <button class="succes-button" id="accept-cookies">
-                    <span class="btn-text">Принять</span>
-                </button>
-                <button class="no-submit-button" id="decline-cookies">
-                    <span class="btn-text">Отказаться</span>
-                </button>
+                <button type="button" class="cookie-btn" data-cookie-action="reject">Отклонить</button>
+                <button type="button" class="cookie-btn" data-cookie-action="accept">Принять все</button>
+                <button type="button" class="cookie-btn cookie-btn-ghost" data-cookie-action="settings">Настроить</button>
             </div>
         </div>
-    </div>
+    </section>
+
+    <dialog id="cookie-settings" class="cookie-settings" aria-labelledby="cookie-settings-title">
+        <div class="cookie-settings-inner">
+            <div class="cookie-settings-head">
+                <h2 id="cookie-settings-title">Настройки cookie</h2>
+                <button type="button" class="cookie-settings-close" data-cookie-action="close" aria-label="Закрыть">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="cookie-settings-body">
+                <p class="cookie-settings-intro">
+                    Cookie — небольшие файлы, которые сайт сохраняет в вашем браузере. Ниже указано, какие
+                    cookie использует ErespondentN, зачем и как долго они хранятся. Свой выбор можно изменить
+                    в любой момент по ссылке «Настройки cookie» внизу страницы, а также удалить cookie
+                    в настройках браузера. Подробнее — в <a class="cookie-faq-link" href="/FAQ#cookies">справке</a>.
+                </p>
+
+                <div class="cookie-category">
+                    <div class="cookie-category-head">
+                        <div>
+                            <h3>Необходимые</h3>
+                            <p>Без них не работают вход в систему, сеанс работы и защита форм от подделки запросов. Устанавливаются без согласия и не отключаются.</p>
+                        </div>
+                        <span class="cookie-always-on">Всегда включены</span>
+                    </div>
+                    <details class="cookie-details">
+                        <summary>Список cookie (4)</summary>
+                        <div class="cookie-table-wrap">
+                            <table class="cookie-table">
+                                <thead><tr><th scope="col">Название</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>{{ config.SESSION_TOKEN_COOKIE or 'session_token' }}</code></td><td>Вход в систему и контроль времени бездействия</td><td>до 7 дней</td></tr>
+                                    <tr><td><code>{{ config.SESSION_COOKIE_NAME or 'session' }}</code></td><td>Сеанс работы, защита форм</td><td>{{ session_days }} дн.</td></tr>
+                                    <tr><td><code>{{ config.REMEMBER_COOKIE_NAME or 'remember_token' }}</code></td><td>Вход без повторного ввода пароля — только если при входе отмечено «Запомнить меня»</td><td>1 год</td></tr>
+                                    <tr><td><code>eresespondentN-access</code></td><td>Ваш выбор в этом окне</td><td>1 год</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="cookie-category">
+                    <div class="cookie-category-head">
+                        <div>
+                            <h3 id="cookie-functional-label">Функциональные</h3>
+                            <p id="cookie-functional-desc">Запоминают настройки интерфейса, чтобы не задавать их заново. Если отключить, сайт будет работать, но, например, информационное окно будет появляться снова.</p>
+                        </div>
+                        <label class="cookie-switch">
+                            <input type="checkbox" role="switch" id="cookie-functional" data-cookie-category="functional"
+                                   aria-labelledby="cookie-functional-label" aria-describedby="cookie-functional-desc">
+                            <span class="cookie-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                    <details class="cookie-details">
+                        <summary>Список cookie (1)</summary>
+                        <div class="cookie-table-wrap">
+                            <table class="cookie-table">
+                                <thead><tr><th scope="col">Название</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>info-modal-2026-1</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <div class="cookie-settings-foot">
+                <button type="button" class="cookie-btn" data-cookie-action="reject">Отклонить все</button>
+                <button type="button" class="cookie-btn" data-cookie-action="accept">Принять все</button>
+                <button type="button" class="cookie-btn cookie-btn-primary" data-cookie-action="save">Сохранить выбор</button>
+            </div>
+        </div>
+    </dialog>
     <footer class="footer">
       <div class="footer-container">
           <div class="footer-row">
@@ -546,6 +653,7 @@
                       <li onclick="window.location.href='/contacts'"><a>Контакты</a></li>
                       <li onclick="window.location.href='/FAQ'"><a>Помощь</a></li>
                       <li onclick="window.location.href='/FAQ#about'"><a>О приложении</a></li>
+                      <li><a href="#" role="button" data-cookie-action="settings">Настройки cookie</a></li>
                   </ul>
               </div>
               <div class="footer-col">
