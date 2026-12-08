@@ -98,9 +98,31 @@ def profile_complete(f):
         if not current_user.organization_id:
             flash('Укажите организацию по УНП', 'error')
             return redirect(url_for('views.profile_org'))
-                
+
         return f(*args, **kwargs)
-    
+
+    return decorated_function
+
+
+def _needs_okpo(user):
+    """ЕГР отдаёт организацию без ОКПО, а без него отчёт не выгрузить (имена
+    файлов, DBF/XML). Код нужен всем, кто сдаёт отчёты от своей организации,
+    в том числе администратору. Аудитор и читатель своих отчётов не сдают."""
+    if user.is_region_auditor or user.is_reader:
+        return False
+    org = user.organization
+    return bool(org) and not (org.okpo or '').strip()
+
+
+def okpo_required(f):
+    """Только для страниц своих отчётов (/reports…). Раздел проверки
+    (/audit-area…) не закрывается: там ОКПО своей организации не нужен."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if _needs_okpo(current_user):
+            flash('Укажите код ОКПО организации — без него работа с отчётами недоступна', 'error')
+            return redirect(url_for('views.profile_org') + '#okpo')
+        return f(*args, **kwargs)
     return decorated_function
 
 def auditors_only(f):
@@ -303,8 +325,43 @@ def profile_org():
     return render_template('profile_org.html',
                         user=current_user,
                         can_change_org=_can_change_org(current_user),
+                        needs_okpo=_needs_okpo(current_user),
                         active_tab = 'org'
                         )
+
+
+@views.route('/profile/organization/okpo', methods=['POST'])
+@login_required
+@session_required
+def profile_org_okpo():
+    """Ввод кода ОКПО, если у организации его нет (ЕГР ОКПО не отдаёт).
+    Уже заполненный код пользователь не меняет — только администратор."""
+    org = current_user.organization
+    if not org:
+        flash('Сначала укажите организацию по УНП', 'error')
+        return redirect(url_for('views.profile_org'))
+    if (org.okpo or '').strip():
+        flash('Код ОКПО уже указан. Изменить его может только администратор', 'error')
+        return redirect(url_for('views.profile_org'))
+
+    okpo = (request.form.get('okpo') or '').strip()
+    if not okpo.isdigit():
+        flash('Код ОКПО должен состоять только из цифр', 'error')
+        return redirect(url_for('views.profile_org'))
+    is_valid, error = validate_okpo(okpo)
+    if not is_valid:
+        flash(error, 'error')
+        return redirect(url_for('views.profile_org'))
+    other = Organization.query.filter(Organization.okpo == okpo, Organization.id != org.id).first()
+    if other:
+        flash('Этот код ОКПО уже закреплён за другой организацией. Проверьте код или обратитесь к администратору', 'error')
+        return redirect(url_for('views.profile_org'))
+
+    org.okpo = okpo
+    db.session.commit()
+    current_app.logger.info(f'OKPO set for org {org.id} (УНП {org.ynp}) by user {current_user.id}: {okpo}')
+    flash('Код ОКПО сохранён — раздел отчётов доступен', 'success')
+    return redirect(url_for('views.report_area'))
 
 
 def _can_change_org(user):
@@ -414,6 +471,7 @@ def profile_password():
 
 @views.route('/reports', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 def report_area():
@@ -443,6 +501,7 @@ def report_area():
 
 @views.route('/reports/partial/rows', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 def report_area_rows():
@@ -500,6 +559,7 @@ def _can_reorder(version, report):
 
 @views.route('/reports/<string:report_type>/<int:id>', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 @owner_only
@@ -570,6 +630,7 @@ def _render_report_section(report_type, id):
 
 @views.route('/reports/<string:report_type>/<int:id>/partial/status', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 @owner_only
@@ -589,6 +650,7 @@ def report_status_partial(report_type, id):
 
 @views.route('/reports/<string:report_type>/<int:id>/partial/rows', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 @owner_only
@@ -647,6 +709,7 @@ def report_section_reorder(report_type, id):
 
 @views.route('/reports/report-info/<int:id>', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 @owner_only
@@ -662,6 +725,7 @@ def report_info(id):
 
 @views.route('/reports/<int:id>/tickets', methods=['GET'])
 @profile_complete
+@okpo_required
 @login_required
 @session_required
 @owner_only

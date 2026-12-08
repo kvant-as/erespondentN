@@ -683,141 +683,186 @@ class AuditModule {
     }
 
     setupDownloadLinks() {
-        const exportForm = document.getElementById('export_form');
-        const exportLoading = document.getElementById('export-loading');
-        const exportBtn = document.getElementById('export_submit_btn');
-        const loadingText = document.querySelector('#export-loading .loading-text');
-        const formatRadios = document.querySelectorAll('input[name="format"]');
-        
-        const progressText = document.createElement('div');
-        progressText.className = 'progress-text';
-        progressText.style.marginTop = '10px';
-        progressText.style.fontSize = '12px';
-        progressText.style.color = '#707579';
-        
-        if (exportLoading && loadingText) {
-            exportLoading.appendChild(progressText);
-        }
-        
-        if (exportBtn) {
-            exportBtn.disabled = true;
-            exportBtn.style.opacity = '0.5';
-            exportBtn.style.cursor = 'not-allowed';
-        }
-        
-        formatRadios.forEach(radio => {
-            radio.addEventListener('change', () => {
-                if (radio.checked && exportBtn) {
-                    exportBtn.disabled = false;
-                    exportBtn.style.opacity = '1';
-                    exportBtn.style.cursor = 'pointer';
-                }
-            });
+        const form = document.getElementById('export_form');
+        if (!form) return;
+
+        const btn = document.getElementById('export_submit_btn');
+        const btnLabel = btn?.querySelector('span');
+        const radios = form.querySelectorAll('input[name="format"]');
+        const regionPicker = this.setupRegionPicker(() => {
+            if (!busy && progress && progress.dataset.state) progress.hidden = true;
         });
-        
-        if (exportForm) {
-            exportForm.addEventListener('submit', async (e) => {
+        const progress = document.getElementById('export-progress');
+        const statusEl = progress?.querySelector('.export-progress-status');
+        const percentEl = progress?.querySelector('.export-progress-percent');
+        const trackEl = progress?.querySelector('.export-progress-track');
+        const barEl = progress?.querySelector('.export-progress-bar');
+        const messageEl = progress?.querySelector('.export-progress-message');
+        let busy = false;
+
+        const selectedFormat = () => form.querySelector('input[name="format"]:checked')?.value;
+
+        const setProgress = (value, status, state = '', message = '') => {
+            if (!progress) return;
+            const pct = Math.max(0, Math.min(100, Math.round(value)));
+            progress.hidden = false;
+            progress.dataset.state = state;
+            if (statusEl) statusEl.textContent = status;
+            if (percentEl) percentEl.textContent = `${pct}%`;
+            if (barEl) barEl.style.width = `${pct}%`;
+            if (trackEl) trackEl.setAttribute('aria-valuenow', pct);
+            if (messageEl) messageEl.textContent = message;
+        };
+
+        const updateButton = () => {
+            if (!btn) return;
+            const format = selectedFormat();
+            btn.disabled = busy || !format;
+            if (btnLabel) {
+                btnLabel.textContent = busy
+                    ? 'Идёт экспорт...'
+                    : (format ? `Экспортировать в .${format.toLowerCase()}` : 'Выберите формат');
+            }
+        };
+
+        const setBusy = (on) => {
+            busy = on;
+            form.classList.toggle('is-busy', on);
+            radios.forEach(r => { r.disabled = on; });
+            regionPicker?.setDisabled(on);
+            updateButton();
+        };
+
+        radios.forEach(radio => radio.addEventListener('change', () => {
+            // Новый выбор — прячем результат прошлого экспорта
+            if (!busy && progress && progress.dataset.state) progress.hidden = true;
+            updateButton();
+        }));
+        updateButton();
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (busy || !selectedFormat()) return;
+
+            // FormData собираем до блокировки полей: disabled-поля в неё не попадают
+            const formData = new FormData(form);
+            setBusy(true);
+            setProgress(0, 'Запуск экспорта...');
+
+            try {
+                const startResponse = await fetch('/api/export/start', { method: 'POST', body: formData });
+                const startData = await startResponse.json();
+                if (!startData.success) {
+                    throw new Error(startData.error || 'Не удалось запустить экспорт');
+                }
+
+                const taskId = startData.task_id;
+                let status = 'processing';
+
+                while (status === 'processing') {
+                    await new Promise(resolve => setTimeout(resolve, 700));
+                    const statusResponse = await fetch(`/api/export/status/${taskId}`);
+                    const statusData = await statusResponse.json();
+                    if (!statusData.success) {
+                        throw new Error(statusData.error || 'Не удалось получить статус экспорта');
+                    }
+                    status = statusData.status;
+                    if (status === 'error') {
+                        throw new Error(statusData.message || 'Ошибка при создании архива');
+                    }
+                    setProgress(statusData.progress || 0, 'Формирование архива...');
+                }
+
+                if (status === 'completed') {
+                    setProgress(100, 'Архив готов', 'success', 'Скачивание началось');
+                    window.location.href = `/api/export/download/${taskId}`;
+                }
+            } catch (error) {
+                console.error('Export error:', error);
+                const current = parseInt(percentEl?.textContent, 10) || 0;
+                setProgress(current, 'Ошибка при экспорте', 'error', error.message);
+            } finally {
+                setBusy(false);
+            }
+        });
+    }
+
+    // Всплывающий выбор региона в окне экспорта. Значение пишется в скрытое
+    // поле export_region, поэтому сервер получает его как раньше от <select>.
+    setupRegionPicker(onChange) {
+        const picker = document.getElementById('region_picker');
+        if (!picker) return null;
+
+        const input = picker.querySelector('#export_region');
+        const trigger = picker.querySelector('.region-picker-trigger');
+        const valueEl = picker.querySelector('.region-picker-value');
+        const popover = picker.querySelector('.region-picker-popover');
+        const options = Array.from(picker.querySelectorAll('.region-option'));
+
+        const isOpen = () => !popover.hidden;
+
+        const open = () => {
+            if (trigger.disabled || isOpen()) return;
+            popover.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            (options.find(o => o.getAttribute('aria-selected') === 'true') || options[0]).focus();
+        };
+
+        const close = (focusTrigger = false) => {
+            if (!isOpen()) return;
+            popover.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            if (focusTrigger) trigger.focus();
+        };
+
+        const select = (option) => {
+            const changed = input.value !== option.dataset.value;
+            options.forEach(o => o.setAttribute('aria-selected', o === option ? 'true' : 'false'));
+            input.value = option.dataset.value;
+            valueEl.textContent = option.textContent.trim();
+            close(true);
+            if (changed && onChange) onChange(input.value);
+        };
+
+        trigger.addEventListener('click', () => (isOpen() ? close() : open()));
+        trigger.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
-                
-                const selectedFormat = document.querySelector('input[name="format"]:checked')?.value;
-                
-                if (!selectedFormat) {
-                    alert('Пожалуйста, выберите формат экспорта');
-                    return;
-                }
-                
-                const exportRegion = document.getElementById('export_region')?.value || '';
-                const formData = new FormData(exportForm);
-                
-                if (exportRegion) {
-                    formData.append('export_region', exportRegion);
-                }
-                
-                if (exportLoading) {
-                    exportLoading.style.display = 'flex';
-                    if (loadingText) loadingText.textContent = 'Запуск экспорта...';
-                    if (progressText) progressText.textContent = '0%';
-                }
-                
-                if (exportBtn) {
-                    exportBtn.disabled = true;
-                    exportBtn.style.opacity = '0.5';
-                    exportBtn.style.cursor = 'not-allowed';
-                }
-                
-                try {
-                    const startResponse = await fetch('/api/export/start', {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    const startData = await startResponse.json();
-                    
-                    if (!startData.success) {
-                        throw new Error(startData.error || 'Failed to start export');
-                    }
-                    
-                    const taskId = startData.task_id;
-                    
-                    let status = 'processing';
-                    let errorMessage = '';
-                    
-                    while (status === 'processing') {
-                        await new Promise(resolve => setTimeout(resolve, 2000));
-                        
-                        const statusResponse = await fetch(`/api/export/status/${taskId}`);
-                        const statusData = await statusResponse.json();
-                        
-                        if (statusData.success) {
-                            status = statusData.status;
-                            const progress = statusData.progress || 0;
-                            errorMessage = statusData.message || '';
-                            
-                            if (loadingText) loadingText.textContent = 'Формирование архива...';
-                            if (progressText) progressText.textContent = `${progress}%`;
-                            
-                            if (status === 'error') {
-                                throw new Error(errorMessage || 'Ошибка при создании архива');
-                            }
-                        } else {
-                            throw new Error(statusData.error || 'Status check failed');
-                        }
-                    }
-                    
-                    if (status === 'completed') {
-                        if (loadingText) loadingText.textContent = 'Архив готов! Скачивание...';
-                        window.location.href = `/api/export/download/${taskId}`;
-                        
-                        setTimeout(() => {
-                            if (exportLoading) exportLoading.style.display = 'none';
-                            if (exportBtn) {
-                                exportBtn.disabled = true;
-                                exportBtn.style.opacity = '0.5';
-                                exportBtn.style.cursor = 'not-allowed';
-                            }
-                            if (progressText) progressText.textContent = '';
-                            
-                            formatRadios.forEach(radio => {
-                                radio.checked = false;
-                            });
-                        }, 3000);
-                    }
-                    
-                } catch (error) {
-                    console.error('Export error:', error);
-                    if (loadingText) loadingText.textContent = 'Ошибка при экспорте';
-                    if (progressText) progressText.textContent = error.message;
-                    setTimeout(() => {
-                        if (exportLoading) exportLoading.style.display = 'none';
-                        if (exportBtn) {
-                            exportBtn.disabled = true;
-                            exportBtn.style.opacity = '0.5';
-                            exportBtn.style.cursor = 'not-allowed';
-                        }
-                    }, 3000);
-                }
-            });
-        }
+                open();
+            }
+        });
+
+        options.forEach(option => option.addEventListener('click', () => select(option)));
+
+        popover.addEventListener('keydown', (e) => {
+            const idx = options.indexOf(document.activeElement);
+            const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+            if (move) {
+                e.preventDefault();
+                options[(idx + move + options.length) % options.length].focus();
+            } else if (e.key === 'Home' || e.key === 'End') {
+                e.preventDefault();
+                options[e.key === 'Home' ? 0 : options.length - 1].focus();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                close(true);
+            } else if (e.key === 'Tab') {
+                close();
+            }
+        });
+
+        // Клик мимо списка закрывает его
+        document.addEventListener('click', (e) => {
+            if (!picker.contains(e.target)) close();
+        });
+
+        return {
+            setDisabled(on) {
+                if (on) close();
+                trigger.disabled = on;
+            }
+        };
     }
 
     getQueryParam(param) {

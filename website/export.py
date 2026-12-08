@@ -728,6 +728,7 @@ from lxml import etree
 def create_xml_for_version(version):
     report = version.report
     organization = report.organization
+    user = report.user  # контактные данные хранятся у пользователя отчета, не у версии
 
     root = etree.Element("REPOPT_ROOT")
     report_el = etree.SubElement(root, "REPORT")
@@ -744,9 +745,9 @@ def create_xml_for_version(version):
         "ISYEAR": "false",
         "TYPE": "2",
         "ISREADONLY": "false",
-        "FIO": (version.last_name or "") + " " + (version.first_name or "") + " " + (version.patronymic_name or ""),
-        "PHONE": version.telephone or "",
-        "EMAIL": version.email or "",
+        "FIO": (getattr(user, "last_name", None) or "") + " " + (getattr(user, "first_name", None) or "") + " " + (getattr(user, "patronymic_name", None) or ""),
+        "PHONE": getattr(user, "telephone", None) or "",
+        "EMAIL": getattr(user, "email", None) or "",
         "SV": "1.2.7.2"
     })
 
