@@ -161,6 +161,9 @@
                 <li data-question="7">
                     <a href="javascript:void(0)">Как задать вопрос?</a>
                 </li>
+                <li data-question="25">
+                    <a href="javascript:void(0)">Файлы cookie</a>
+                </li>
                 <li data-question="4">
                     <a href="javascript:void(0)">О приложении</a>
                 </li>
@@ -1320,6 +1323,52 @@
                             <li>Нажмите «Печать всех квитанций».</li>
                         </ol>
                         <p>Скачается PDF с данными организации и отчёта — УНП, ОКПО, период, текущий статус, кто проверяет — и той же таблицей квитанций, что на экране. Распечатать квитанции может только организация, которой принадлежит отчёт, и проверяющие.</p>
+                    </div>
+                </div>
+            </div>
+            {# Таблицы ниже должны совпадать с окном «Настройки cookie» (base.html). #}
+            <div class="info_page info_faq" data-question-id="25" data-slug="cookies" style="display: none;">
+                <div class="faq_question_info">
+                    <div class="info_page_name">
+                        <h1>Какие файлы cookie использует ErespondentN?</h1>
+                    </div>
+                    <div class="infos">
+                        <p><strong>Cookie</strong> — это небольшие файлы, которые сайт сохраняет в браузере, чтобы узнавать вас при следующих запросах и помнить настройки. ErespondentN использует cookie только для работы самой системы. Аналитических, рекламных и сторонних cookie нет — данные о посещениях никому не передаются.</p>
+
+                        <p><strong>Необходимые cookie</strong> работают всегда: без них не работают вход в систему, сеанс работы и защита форм. Согласие на них не требуется.</p>
+                        <div class="cookie-table-wrap">
+                            <table class="cookie-table">
+                                <thead><tr><th scope="col">Cookie</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>{{ config.SESSION_TOKEN_COOKIE or 'session_token' }}</code></td><td>Вход в систему и контроль времени бездействия</td><td>до 7 дней</td></tr>
+                                    <tr><td><code>{{ config.SESSION_COOKIE_NAME or 'session' }}</code></td><td>Сеанс работы, защита форм</td><td>{{ config.PERMANENT_SESSION_LIFETIME.days if config.PERMANENT_SESSION_LIFETIME else 31 }} дн.</td></tr>
+                                    <tr><td><code>{{ config.REMEMBER_COOKIE_NAME or 'remember_token' }}</code></td><td>Вход без повторного ввода пароля — только если при входе отмечено «Запомнить меня»</td><td>1 год</td></tr>
+                                    <tr><td><code>eresespondentN-access</code></td><td>Хранит ваш выбор в настройках cookie</td><td>1 год</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p><strong>Функциональные cookie</strong> запоминают настройки интерфейса и устанавливаются только с вашего согласия.</p>
+                        <div class="cookie-table-wrap">
+                            <table class="cookie-table">
+                                <thead><tr><th scope="col">Cookie</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>info-modal-2026-1</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="answer-highlight-second">
+                            <div class="highlight-icon">💡</div>
+                            <p>Если вы отказались от функциональных cookie, система работает полностью, но информационное окно будет появляться снова.</p>
+                        </div>
+
+                        <p>Как изменить выбор:</p>
+                        <ol class="steps-list">
+                            <li>В подвале любой страницы нажмите «Настройки cookie» или <a href="#" role="button" class="instruction-link" data-cookie-action="settings">откройте их отсюда</a>.</li>
+                            <li>Включите или выключите функциональные cookie и нажмите «Сохранить выбор». При отзыве согласия ранее сохранённые функциональные cookie сразу удаляются.</li>
+                        </ol>
+
+                        <p>Cookie можно удалить и в настройках браузера. Если удалить необходимые cookie, потребуется войти в систему заново, а окно выбора cookie появится снова.</p>
                     </div>
                 </div>
             </div>

@@ -1,31 +1,151 @@
 // cookie.js
+
+/* Согласие на cookie (баннер и окно настроек — base.html), как в enPlans.
+   Необходимые cookie работают всегда, функциональные — только после
+   согласия. Выбор хранится в необходимом cookie eresespondentN-access в виде
+   «v2.f1» / «v2.f0» (f — функциональные). Старое значение «accepted» —
+   от прежнего баннера, где согласием считалось «продолжение работы на
+   сайте», — действительным согласием не считаем и спрашиваем заново.
+
+   Для других скриптов (cookie.js подключается раньше base.js):
+     CookieConsent.allows('functional') — можно ли писать такой cookie;
+     CookieConsent.openSettings()       — открыть окно настроек. */
+window.CookieConsent = (function () {
+    const CONSENT_COOKIE = 'eresespondentN-access';
+    const CONSENT_DAYS = 365;
+    const VERSION = 'v2';
+    // Удаляются при отказе / отзыве согласия.
+    const FUNCTIONAL_COOKIES = ['info-modal-2026-1'];
+    // Остались в браузерах от удалённых функций — стираем при загрузке.
+    // faq_visited — показ телефонов после захода в справку (удалено в 2026).
+    const OBSOLETE_COOKIES = ['faq_visited'];
+
+    function readCookie(name) {
+        const match = document.cookie.split('; ').find((part) => part.startsWith(name + '='));
+        return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+    }
+
+    function writeCookie(name, value, days) {
+        const expires = new Date(Date.now() + days * 864e5).toUTCString();
+        document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+    }
+
+    function deleteCookie(name) {
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
+    }
+
+    function readChoice() {
+        const raw = readCookie(CONSENT_COOKIE);
+        const m = raw && raw.match(/^v2\.f([01])$/);
+        return m ? { functional: m[1] === '1' } : null;
+    }
+
+    let choice = readChoice();
+
+    function allows(category) {
+        if (category === 'necessary') return true;
+        return !!(choice && choice[category]);
+    }
+
+    function save(next) {
+        choice = { functional: !!next.functional };
+        writeCookie(CONSENT_COOKIE, `${VERSION}.f${choice.functional ? 1 : 0}`, CONSENT_DAYS);
+        if (!choice.functional) FUNCTIONAL_COOKIES.forEach(deleteCookie);
+        hideBanner();
+        closeSettings();
+    }
+
+    function banner() { return document.getElementById('cookie-consent-banner'); }
+    function dialog() { return document.getElementById('cookie-settings'); }
+
+    function showBanner() {
+        const el = banner();
+        if (!el) return;
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add('show'));
+    }
+
+    function hideBanner() {
+        const el = banner();
+        if (!el || el.hidden) return;
+        el.classList.remove('show');
+        setTimeout(() => { el.hidden = true; }, 300);
+    }
+
+    let returnFocus = null;
+
+    function openSettings() {
+        const dlg = dialog();
+        if (!dlg) return;
+        const toggle = dlg.querySelector('[data-cookie-category="functional"]');
+        if (toggle) toggle.checked = allows('functional');
+        returnFocus = document.activeElement;
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        else dlg.setAttribute('open', '');
+    }
+
+    function closeSettings() {
+        const dlg = dialog();
+        if (!dlg || !dlg.open) return;
+        if (typeof dlg.close === 'function') dlg.close();
+        else dlg.removeAttribute('open');
+    }
+
+    function init() {
+        OBSOLETE_COOKIES.forEach((name) => { if (readCookie(name) !== null) deleteCookie(name); });
+
+        const dlg = dialog();
+        if (dlg) {
+            dlg.addEventListener('close', () => {
+                if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+                returnFocus = null;
+            });
+            // Клик по подложке вокруг окна — закрыть.
+            dlg.addEventListener('click', (e) => { if (e.target === dlg) closeSettings(); });
+        }
+
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-cookie-action]');
+            if (!btn) return;
+            e.preventDefault(); // ссылка «Настройки cookie» в подвале — href="#"
+            const action = btn.dataset.cookieAction;
+            if (action === 'accept') save({ functional: true });
+            else if (action === 'reject') save({ functional: false });
+            else if (action === 'settings') openSettings();
+            else if (action === 'close') closeSettings();
+            else if (action === 'save') {
+                const toggle = dialog()?.querySelector('[data-cookie-category="functional"]');
+                save({ functional: !!(toggle && toggle.checked) });
+            }
+        });
+
+        if (!choice) {
+            // Прежний баннер мог оставить «accepted» — это не согласие по целям.
+            if (readCookie(CONSENT_COOKIE)) deleteCookie(CONSENT_COOKIE);
+            setTimeout(showBanner, 400);
+        }
+    }
+
+    return { init, allows, openSettings, writeCookie, readCookie };
+})();
+
 window.initCookieBanner = function() {
-    const COOKIE_NAME = 'eresespondentN-access';
     const COOKIE_DAYS = 365;
 
-    // Одно информационное окно на пользователя. Бампните версию в имени куки,
-    // если поменяли набор слайдов и окно нужно показать снова.
+    // Одно информационное окно на пользователя. Бампните версию в имени куки
+    // (и в FUNCTIONAL_COOKIES выше), если поменяли набор слайдов и окно нужно
+    // показать снова.
     const INFO_MODAL_COOKIE = 'info-modal-2026-1';
 
+    // Флаг «окно уже показано» — функциональный cookie: пишем только
+    // с согласия, иначе окно просто покажется снова при следующем заходе.
     function setCookie(name, value, days) {
-        let expires = '';
-        if (days) {
-            const date = new Date();
-            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
-            expires = '; expires=' + date.toUTCString();
-        }
-        document.cookie = name + '=' + (value || '') + expires + '; path=/; SameSite=Lax';
+        if (!CookieConsent.allows('functional')) return;
+        CookieConsent.writeCookie(name, value || '', days);
     }
 
     function getCookie(name) {
-        const nameEQ = name + '=';
-        const ca = document.cookie.split(';');
-        for (let i = 0; i < ca.length; i++) {
-            let c = ca[i];
-            while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-            if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
-        }
-        return null;
+        return CookieConsent.readCookie(name);
     }
 
     function closeModal(modal) {
@@ -112,41 +232,7 @@ window.initCookieBanner = function() {
         }
     }
 
-    // Баннер cookies
-    if (!getCookie(COOKIE_NAME)) {
-        const banner = document.getElementById('cookie-consent-banner');
-        if (banner) {
-            setTimeout(() => {
-                banner.style.display = 'block';
-                setTimeout(() => {
-                    banner.classList.add('show');
-                }, 10);
-            }, 500);
-
-            const acceptBtn = document.getElementById('accept-cookies');
-            const declineBtn = document.getElementById('decline-cookies');
-
-            if (acceptBtn) {
-                acceptBtn.addEventListener('click', function() {
-                    setCookie(COOKIE_NAME, 'accepted', COOKIE_DAYS);
-                    banner.classList.remove('show');
-                    setTimeout(() => {
-                        banner.style.display = 'none';
-                    }, 400);
-                });
-            }
-
-            if (declineBtn) {
-                declineBtn.addEventListener('click', function() {
-                    banner.classList.remove('show');
-                    setTimeout(() => {
-                        banner.style.display = 'none';
-                    }, 400);
-                });
-            }
-        }
-    }
-
+    CookieConsent.init();
     initInfoModal();
 };
 
