@@ -1342,7 +1342,6 @@
                                 <tbody>
                                     <tr><td><code>{{ config.SESSION_TOKEN_COOKIE or 'session_token' }}</code></td><td>Вход в систему и контроль времени бездействия</td><td>до 7 дней</td></tr>
                                     <tr><td><code>{{ config.SESSION_COOKIE_NAME or 'session' }}</code></td><td>Сеанс работы, защита форм</td><td>{{ config.PERMANENT_SESSION_LIFETIME.days if config.PERMANENT_SESSION_LIFETIME else 31 }} дн.</td></tr>
-                                    <tr><td><code>{{ config.REMEMBER_COOKIE_NAME or 'remember_token' }}</code></td><td>Вход без повторного ввода пароля — только если при входе отмечено «Запомнить меня»</td><td>1 год</td></tr>
                                     <tr><td><code>eresespondentN-access</code></td><td>Хранит ваш выбор в настройках cookie</td><td>1 год</td></tr>
                                 </tbody>
                             </table>
@@ -1353,7 +1352,7 @@
                             <table class="cookie-table">
                                 <thead><tr><th scope="col">Cookie</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
                                 <tbody>
-                                    <tr><td><code>info-modal-2026-1</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>                                </tbody>
+                                    <tr><td><code>info-modal</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>                                </tbody>
                             </table>
                         </div>
 

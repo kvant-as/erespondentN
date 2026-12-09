@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta
 from importlib.resources import files
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, session, url_for
 from flask_login import LoginManager
 from flask_babel import Babel
 from flask_migrate import Migrate
@@ -107,6 +107,16 @@ def create_app():
     login_manager.init_app(app)
     login_manager.login_message = "Пожалуйста, авторизуйтесь для доступа к этой странице."
     login_manager.login_view = "views.login"
+
+    # «Запомнить меня» убрано: вход держится на токене сессии
+    # (common_models.sessions). Оставшийся у пользователей cookie
+    # remember_token штатно сбрасываем средствами Flask-Login: при
+    # _remember == 'clear' он не восстанавливает вход по cookie и
+    # удаляет его в ответе.
+    @app.before_request
+    def _drop_remember_cookie():
+        if app.config.get('REMEMBER_COOKIE_NAME', 'remember_token') in request.cookies:
+            session['_remember'] = 'clear'
 
     from common_models.sessions import enforce_idle_timeout
     enforce_idle_timeout(app)
