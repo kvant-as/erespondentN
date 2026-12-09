@@ -69,7 +69,6 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
-        remember = True if request.form.get('remember') else False
 
         if email and password:
             # Аккаунт привязан к конкретному приложению — тот же email может
@@ -80,7 +79,7 @@ def login():
             ).first()
             if user:
                 if check_password_hash(user.password, password):
-                    login_user(user, remember=remember)
+                    login_user(user)
                     # активность фиксируется в UserAppActivity через сигнал
                     # user_logged_in (common_models.sessions.enforce_idle_timeout)
                     response = create_login_response(user)
@@ -252,7 +251,7 @@ def register_organization():
     session.pop('temp_user', None)
     session.pop('activation_code', None)
 
-    login_user(new_user, remember=True)
+    login_user(new_user)
     response = create_login_response(new_user, 'views.profile')
     send_email('', new_user.email, 'registration')
     flash('Аккаунт успешно создан!', 'success')

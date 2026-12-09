@@ -15,7 +15,7 @@ window.CookieConsent = (function () {
     const CONSENT_DAYS = 365;
     const VERSION = 'v2';
     // Удаляются при отказе / отзыве согласия.
-    const FUNCTIONAL_COOKIES = ['info-modal-2026-1'];
+    const FUNCTIONAL_COOKIES = ['info-modal'];
     // Остались в браузерах от удалённых функций — стираем при загрузке.
     // faq_visited — показ телефонов после захода в справку (удалено в 2026).
     const OBSOLETE_COOKIES = ['faq_visited'];
@@ -135,7 +135,7 @@ window.initCookieBanner = function() {
     // Одно информационное окно на пользователя. Бампните версию в имени куки
     // (и в FUNCTIONAL_COOKIES выше), если поменяли набор слайдов и окно нужно
     // показать снова.
-    const INFO_MODAL_COOKIE = 'info-modal-2026-1';
+    const INFO_MODAL_COOKIE = 'info-modal';
 
     // Флаг «окно уже показано» — функциональный cookie: пишем только
     // с согласия, иначе окно просто покажется снова при следующем заходе.
