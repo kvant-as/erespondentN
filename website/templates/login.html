@@ -39,12 +39,8 @@
                         <label for="password" class="float-label">Пароль</label>
                     </div>
                 </div>
-                <div class = "remember_cont">
-                    <input type="checkbox" name= "remember">
-                    <span>Запомнить меня</span>
-                </div>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class = "submit_button app-btn">
+                <button type="submit" class = "submit_button app-btn login-submit">
                     {{ icons.icon_login() }}
                     <span>Войти</span>
                 </button>

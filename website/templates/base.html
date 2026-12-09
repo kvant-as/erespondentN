@@ -324,8 +324,11 @@
          respondent  → слайды для заполняющих отчёты (data-role="respondent")
          auditor     → слайды для проверяющих (data-role="auditor")
          admin       → все слайды
-       Показ больше не привязан к незаполненному профилю (см. cookie.js). #}
-    {% if current_user.is_authenticated %}
+       Показ больше не привязан к незаполненному профилю (см. cookie.js).
+       Выводится только на странице /profile (без подстраниц /profile/...).
+       ВРЕМЕННО ОТКЛЮЧЕНО: чтобы включить, поставьте info_modal_enabled = true. #}
+    {% set info_modal_enabled = false %}
+    {% if info_modal_enabled and current_user.is_authenticated and request.path == '/profile' %}
     {% set _info_role = 'admin' if current_user.is_admin else ('auditor' if (current_user.is_region_auditor or current_user.is_reader) else 'respondent') %}
     <div id="system-info-modal" class="modal" style="display: none;" data-user-role="{{ _info_role }}">
         <div class="info-modal-content">
@@ -380,7 +383,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal-slide" data-role="respondent">
+                    <!-- <div class="modal-slide" data-role="respondent">
                         <div class="slide-counter"></div>
                         <div class="slide-layout">
                             <div class="slide-info">
@@ -394,7 +397,7 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                     <div class="modal-slide" data-role="respondent">
                         <div class="slide-counter"></div>
                         <div class="slide-layout">
@@ -522,7 +525,6 @@
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
             <div class="slides-navigation-vertical">
@@ -595,14 +597,13 @@
                         <span class="cookie-always-on">Всегда включены</span>
                     </div>
                     <details class="cookie-details">
-                        <summary>Список cookie (4)</summary>
+                        <summary>Список cookie (3)</summary>
                         <div class="cookie-table-wrap">
                             <table class="cookie-table">
                                 <thead><tr><th scope="col">Название</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
                                 <tbody>
                                     <tr><td><code>{{ config.SESSION_TOKEN_COOKIE or 'session_token' }}</code></td><td>Вход в систему и контроль времени бездействия</td><td>до 7 дней</td></tr>
                                     <tr><td><code>{{ config.SESSION_COOKIE_NAME or 'session' }}</code></td><td>Сеанс работы, защита форм</td><td>{{ session_days }} дн.</td></tr>
-                                    <tr><td><code>{{ config.REMEMBER_COOKIE_NAME or 'remember_token' }}</code></td><td>Вход без повторного ввода пароля — только если при входе отмечено «Запомнить меня»</td><td>1 год</td></tr>
                                     <tr><td><code>eresespondentN-access</code></td><td>Ваш выбор в этом окне</td><td>1 год</td></tr>
                                 </tbody>
                             </table>
@@ -628,7 +629,7 @@
                             <table class="cookie-table">
                                 <thead><tr><th scope="col">Название</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
                                 <tbody>
-                                    <tr><td><code>info-modal-2026-1</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>
+                                    <tr><td><code>info-modal</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>
                                 </tbody>
                             </table>
                         </div>
