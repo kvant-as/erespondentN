@@ -36,6 +36,7 @@ from functools import wraps
 from datetime import datetime, timedelta
 from common_models.timeutils import current_utc_time, get_previous_quarter, get_report_year
 from common_models import get_current_application_id
+from ..home_faq import HOME_FAQ
 
 
 views = Blueprint('views', __name__)
@@ -172,22 +173,6 @@ def beginPage():
     report_data = Report.query.count()
     latest_news = News.query.filter(News.application_id == get_current_application_id()).order_by(desc(News.id)).first()
 
-    regions = Region.query.order_by(Region.number).all()
-
-    # Для формы обратной связи ("Изменить данные организации") — данные
-    # организации, уже привязанной к профилю, чтобы форма сразу показывала
-    # её реквизиты на редактирование, без отдельного шага поиска.
-    user_org = None
-    if current_user.is_authenticated and current_user.organization:
-        org = current_user.organization
-        user_org = {
-            'id': org.id,
-            'full_name': org.full_name,
-            'okpo': org.okpo,
-            'ynp': org.ynp,
-            'region_id': org.region_id,
-        }
-
     return render_template('begin_page.html',
                            latest_news=latest_news,
                            user=current_user,
@@ -196,8 +181,7 @@ def beginPage():
                            report_data = report_data,
                            previous_quarter = get_previous_quarter(),
                            previous_year=get_report_year(),
-                           regions=regions,
-                           user_org=user_org
+                           faq_items=HOME_FAQ,
                            )
 
 @views.route('/sign', methods=['GET'])
@@ -304,8 +288,8 @@ def profile():
 #     return jsonify({'count': count})
 
 # /reply_to_message — старый способ ответа администратора на обращения
-# (форма прямо на /profile) удалён: переписка с пользователями теперь
-# ведётся в админ-панели, см. routes/admin_messages.py.
+# (форма прямо на /profile) удалён: общение с пользователями теперь
+# идёт через чат поддержки (common_models.assistant).
 
 @views.route('/profile/common', methods=['GET'])
 @login_required
@@ -1796,165 +1780,6 @@ def print_version_tickets():
     response.headers['Content-Disposition'] = f'attachment; filename=kvitancii_{okpo}_{report.year}_{report.quarter}.pdf'
     return response
 
-
-@views.route('/send-for-admin', methods=['POST'])
-@login_required 
-@session_required
-def send_for_admin():
-    if request.method == 'POST':
-        question_type = request.form.get('askquestion_type')
-        problem_description = request.form.get('problem_description', '')
-        organization_name = request.form.get('organization_name', '')
-        organization_okpo = request.form.get('organization_okpo', '')
-        organization_ynp = request.form.get('organization_ynp', '')
-        organization_region = request.form.get('organization_region', '')
-        
-        new_organization_name = request.form.get('new_organization_name', '')
-        new_organization_okpo = request.form.get('new_organization_okpo', '')
-        new_organization_ynp = request.form.get('new_organization_ynp', '')
-        new_organization_region = request.form.get('new_organization_region', '')
-
-        if not question_type:
-            flash('Выберите тип вопроса', 'error')
-            return redirect(url_for('views.beginPage'))
-
-        # Организация теперь выбирается и обновляется по УНП из ЕГР
-        # (регистрация и профиль → «Организация»), заявки администратору
-        # на добавление или изменение организации больше не принимаются.
-        if question_type in ('organization-none', 'organization-edit'):
-            flash('Данные организации загружаются из ЕГР по УНП: обновите их в профиле, раздел «Организация»', 'error')
-            return redirect(url_for('views.profile_org') if current_user.organization_id else url_for('views.beginPage'))
-        
-        if question_type == 'organization-none':
-            if not organization_name or not organization_okpo or not organization_ynp or not organization_region:
-                flash('Заполните все поля (название, УНП, ОКПО, регион)', 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            is_valid_okpo, okpo_error = validate_okpo(organization_okpo)
-            if not is_valid_okpo:
-                flash(okpo_error, 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            is_valid_ynp, ynp_error = validate_ynp(organization_ynp)
-            if not is_valid_ynp:
-                flash(ynp_error, 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            create_new_organization(
-                organization_name, 
-                organization_okpo, 
-                organization_ynp, 
-                organization_region, 
-                current_user
-            )
-            
-            flash('Ваш запрос на добавление организации отправлен.', 'success')
-            
-        elif question_type == 'organization-edit':
-            # Редактируется только организация, уже привязанная к профилю —
-            # поиск и выбор организации из списка больше не нужен.
-            organization = current_user.organization
-            if not organization:
-                flash('У вас не привязана организация для редактирования', 'error')
-                return redirect(url_for('views.beginPage'))
-
-            current_quarter, current_year = get_current_quarter()
-            
-            has_approved_reports = Report.query.join(Version_report).filter(
-                Report.org_id == organization.id,
-                Report.year == current_year,
-                Report.quarter == current_quarter,
-                Version_report.status.in_(["Отправлен", "Одобрен", "Есть замечания", "Готов к удалению"])
-            ).first()
-            
-            if has_approved_reports:
-                flash('Нельзя изменить данные организации, так как есть отправленные отчеты за текущий квартал', 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            has_changes = False
-            
-            if new_organization_okpo and new_organization_okpo != organization.okpo:
-                is_valid, error_msg = validate_okpo(new_organization_okpo)
-                if not is_valid:
-                    flash(error_msg, 'error')
-                    return redirect(url_for('views.beginPage'))
-                
-                existing_org = Organization.query.filter_by(okpo=new_organization_okpo).first()
-                if existing_org and existing_org.id != organization.id:
-                    flash('Организация с таким ОКПО уже существует', 'error')
-                    return redirect(url_for('views.beginPage'))
-                has_changes = True
-                
-            if new_organization_ynp and new_organization_ynp != organization.ynp:
-                is_valid, error_msg = validate_ynp(new_organization_ynp)
-                if not is_valid:
-                    flash(error_msg, 'error')
-                    return redirect(url_for('views.beginPage'))
-                has_changes = True
-            
-            if new_organization_name and new_organization_name != organization.full_name:
-                has_changes = True
-            
-            if new_organization_region and str(new_organization_region) != str(organization.region_id):
-                region = Region.query.get(new_organization_region)
-                if not region:
-                    flash('Выбранный регион не найден', 'error')
-                    return redirect(url_for('views.beginPage'))
-                has_changes = True
-            
-            if not has_changes:
-                flash('Не обнаружено изменений в данных организации', 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            # new_message = Message(
-            #     text=f"Ваше сообщение на редактирование организации было отправлено.",
-            #     recipient_id=current_user.id,
-            #     create_time=current_utc_time()
-            # )
-            # db.session.add(new_message)
-            # db.session.commit()
-            
-            update_organization_data_with_delay(
-                organization_id=organization.id,
-                new_name=new_organization_name if new_organization_name else None,
-                new_okpo=new_organization_okpo if new_organization_okpo else None,
-                new_ynp=new_organization_ynp if new_organization_ynp else None,
-                new_region_id=new_organization_region if new_organization_region else None,
-                user_id=current_user.id,
-                delay_seconds=10
-            )
-            
-            flash('Ваш запрос на редактирование организации отправлен.', 'success')
-            
-        elif question_type == 'other':
-            if not problem_description:
-                flash('Опишите ваш вопрос', 'error')
-                return redirect(url_for('views.beginPage'))
-            
-            new_message = Message(
-                sender_id=current_user.id,
-                text=problem_description,
-                to_admin=True,
-                create_time=current_utc_time()
-            )
-            db.session.add(new_message)
-            db.session.commit()
-            
-            new_message = Message(
-                text=f"Ваше сообщение «{problem_description}» было отправлено.",
-                recipient_id=current_user.id,
-                create_time=current_utc_time()
-            )
-            db.session.add(new_message)
-            db.session.commit()
-            
-            flash('Сообщение отправлено администратору', 'success')
-            
-        else:
-            flash('Неверный тип вопроса', 'error')
-            return redirect(url_for('views.beginPage'))
-        
-    return redirect(url_for('views.profile'))
 
 @views.route('/load-respondent-stats', methods=['POST'])
 @login_required 

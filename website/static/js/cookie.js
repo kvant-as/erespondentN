@@ -78,7 +78,8 @@ window.CookieConsent = (function () {
         const dlg = dialog();
         if (!dlg) return;
         const toggle = dlg.querySelector('[data-cookie-category="functional"]');
-        if (toggle) toggle.checked = allows('functional');
+        // Выбора ещё не было — тумблер включён по умолчанию; иначе — как сохранено.
+        if (toggle) toggle.checked = choice ? allows('functional') : true;
         returnFocus = document.activeElement;
         if (typeof dlg.showModal === 'function') dlg.showModal();
         else dlg.setAttribute('open', '');

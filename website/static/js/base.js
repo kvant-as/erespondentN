@@ -188,13 +188,6 @@ function addCsrfTokenToForm(form) {
     csrfInput.value = csrfToken;
 }
 
-function scrollToAdmin() {
-    const formElement = document.getElementById('toadmin');
-    if (formElement) {
-        formElement.scrollIntoView({ behavior: 'smooth' });
-    }
-}
-
 function updateHeaderButtonStyle(agreedActive, controlActive, sentActive, exportActive, ticketsActive) {
     const agreedVersionButton = document.getElementById('agreedVersionButton');
     const controlVersionButton = document.getElementById('control_versionButton');

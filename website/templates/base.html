@@ -114,9 +114,9 @@
                         <span>Параметры профиля</span>
                     </button>
                     
-                    <button onclick="window.location.href='/#askquestion-form'">
+                    <button type="button" data-cma-trigger>
                         {{ icons.icon_email() }}
-                        <span>Обратная связь</span>
+                        <span>Чат поддержки</span>
                     </button>
                     
                     <hr>
@@ -618,7 +618,7 @@
                             <p id="cookie-functional-desc">Запоминают настройки интерфейса, чтобы не задавать их заново. Если отключить, сайт будет работать, но, например, информационное окно будет появляться снова.</p>
                         </div>
                         <label class="cookie-switch">
-                            <input type="checkbox" role="switch" id="cookie-functional" data-cookie-category="functional"
+                            <input type="checkbox" role="switch" id="cookie-functional" data-cookie-category="functional" checked
                                    aria-labelledby="cookie-functional-label" aria-describedby="cookie-functional-desc">
                             <span class="cookie-switch-track" aria-hidden="true"></span>
                         </label>
@@ -692,5 +692,7 @@
       </div>
   </footer>
   {{ cm_session_guard() }}
+  {# Чат поддержки — общий компонент common_models.assistant #}
+  {{ cm_assistant() }}
   </body>
 </html>

@@ -1636,30 +1636,6 @@ main {
   padding-left: 7%;
   box-sizing: border-box;
 }
-.scroll-to-down {
-  position: absolute;
-  bottom: 40px;
-  right: 40px;
-}
-.scroll-to-down button {
-  width: 50px;
-  height: 50px;
-  background-color: var(--blue-back);
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 20px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
-}
-.scroll-to-down button:hover {
-  background-color: var(--blue-back-hover);
-  transform: scale(1.1);
-}
-.scroll-to-down button:active {
-  transform: scale(0.9);
-}
 .hellow_row_left {
   display: flex;
   flex-direction: column;
@@ -1843,31 +1819,6 @@ main {
   font-weight: 500;
   line-height: 27px;
 }
-.askquestion-row {
-  background-color:rgb(255, 255, 255);
-  margin: 0 auto;
-  margin-bottom: 60px;
-}
-.askquestion_form form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.askquestion_name {
-  font-size: 19px;
-  color: var(--blue-back);
-  font-weight: 600;
-  padding-bottom: 30px;
-  align-items: center;
-  text-align: center;
-}
-.askquestion_form form {
-  position: relative;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0 20px;
-}
 .form-group {
   max-width: 600px;
   width: 100%;
@@ -1914,25 +1865,6 @@ main {
   color: #6b7280;
   background: #f3f4f6;
 }
-.askquestion_form form select {
-  max-width: 600px;
-  width: 100%;
-  border: 1px solid rgb(217, 217, 217);
-  border-radius: 13px;
-  font-size: 14px;
-  padding: 0 40px 0 15px;
-  height: 40px;
-  font-weight: 500;
-  background-color: white;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  transition: all 0.3s ease;
-  text-align: center;
-  background-size: 16px;
-  box-sizing: border-box;
-}
 @keyframes gentlePulse {
   0% {
     box-shadow: 0 0 0 0 rgba(0, 102, 204, 0.4);
@@ -1944,30 +1876,6 @@ main {
     box-shadow: 0 0 0 0 rgba(0, 102, 204, 0);
   }
 }
-.askquestion_form form select:not(:focus) {
-  animation: gentlePulse 2s ease-in-out 3;
-  border-color: #0066cc;
-}
-.askquestion_form form select:hover {
-  border-color: #0066cc;
-  background-color: #f8f8f8;
-}
-.askquestion_form form select option {
-  padding: 17px 20px;
-  font-size: 15px;
-  background-color: white;
-  color: #333;
-  font-weight: 500;
-  border-radius: 16px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  margin: 4px 0;
-  cursor: pointer;
-  border: none;
-  letter-spacing: 0.2px;
-  position: relative;
-  animation: optionFadeIn 0.4s ease-out forwards;
-  transform-origin: top;
-}
 @keyframes optionFadeIn {
   from {
     opacity: 0;
@@ -1977,52 +1885,6 @@ main {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-.askquestion_form form select option:hover {
-  background-color: var(--active-row, #f0f4ff) !important;
-  transform: translateX(5px) scale(1.02);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
-  color: var(--blue-back);
-  font-weight: 600;
-}
-.askquestion_form form select option:first-of-type {
-  color: #999;
-  font-style: italic;
-}
-.askquestion_form form input,
-.askquestion_form form textarea {
-  max-width: 600px;
-  width: 100%;
-  border: 1px solid rgb(217, 217, 217);
-  border-radius: 13px;
-  font-size: 14px;
-  padding: 0 40px 0 15px;
-  height: 40px;
-  font-weight: 400;
-  transition: border-color 0.3s ease;
-  box-sizing: border-box;
-}
-.askquestion_form form textarea {
-  padding: 15px 40px 15px 15px;
-  height: 110px;
-  resize: none;
-}
-.askquestion_form form textarea:hover {
-  border: 1px solid #259dff;
-}
-.askquestion_form form textarea:focus {
-  border: 1px solid  var(--blue-back);
-}
-.askquestion_form form input:hover {
-  border: 1px solid #259dff;
-}
-.askquestion_form form input:focus {
-  border: 1px solid  var(--blue-back);
-}
-.askquestion_form form input[readonly] {
-  background-color: #f5f5f5;
-  cursor: default;
-  color: #666;
 }
 .new-org-data {
   max-width: 600px;
@@ -8685,34 +8547,6 @@ h2.security-head {
 .pf-okpo-hint.is-error {
   color: #c62828;
 }
-.askquestion-fieldset {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.askquestion-fieldset:disabled .form-group {
-  opacity: 0.55;
-}
-.askquestion-fieldset:disabled select,
-.askquestion-fieldset:disabled textarea,
-.askquestion-fieldset:disabled input {
-  cursor: not-allowed;
-}
-.askquestion-guest-note {
-  box-sizing: border-box;
-  width: calc(100% - 40px);
-  max-width: 600px;
-  margin: 0 auto 24px;
-}
-.askquestion-guest-note p {
-  display: block;
-  line-height: 1.6;
-}
 .reg-flow {
   display: flex;
   flex-direction: column;
@@ -10402,4 +10236,90 @@ h2.security-head {
 }
 .content-pod-menu section[data-status-actions][hidden] {
   display: none;
+}
+
+/* ============================================
+   ЧАСТЫЕ ВОПРОСЫ НА ГЛАВНОЙ (begin_page.html, website/home_faq.py)
+   Простой список вопросов с тире, без рамок; клик ведёт на статью в FAQ.
+   ============================================ */
+.home-faq {
+  max-width: 1200px;
+  margin: 0 auto 70px;
+  box-sizing: border-box;
+}
+.home-faq-item {
+  position: relative;
+  display: block;
+  padding: 18px 0 18px 26px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #1b2430;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.home-faq-item::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  color: #1b2430;
+}
+.home-faq-item:hover {
+  color: var(--blue-back);
+}
+.home-faq-item:focus-visible {
+  outline: 2px solid var(--blue-back);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (max-width: 600px) {
+  .home-faq {
+    padding: 5px 15px;
+  }
+  .home-faq-item {
+    padding: 14px 0 14px 22px;
+    font-size: 15.5px;
+  }
+  .home-faq-item::before {
+    top: 14px;
+  }
+}
+/* ============================================
+   ЧАТ ПОДДЕРЖКИ (common_models.assistant) — цвета erespondentN.
+   Как у кнопок .app-btn: градиент #3b82f6 → #1d4ed8. Переменные задаются
+   на body, а не на :root: assistant.css подключается позже base.css, и его
+   :root перебил бы наш. Производные переменные (--cma-emphasis,
+   --cma-link, рамка своих сообщений) assistant.css вычисляет на :root из
+   своих цветов, поэтому их тоже задаём здесь явно.
+   ============================================ */
+body {
+  --cma-accent: #2563eb;
+  --cma-accent-strong: #1d4ed8;
+  --cma-on-accent: #ffffff;
+  --cma-emphasis: var(--moreblue_text);   /* как .hellow_row_dop_name */
+  --cma-link: #1d4ed8;
+  --cma-surface-alt: #eff4fd;
+  --cma-border: #d6e0f0;
+  --cma-bubble-user: #e3ecfd;
+  --cma-bubble-user-border: #bfd2f8;
+  --cma-peek-from: #3b82f6;
+  --cma-peek-to: #1d4ed8;
+}
+/* Заливки — тем же градиентом, что у .app-btn (body — чтобы перебить
+   правила assistant.css, который подключается позже). */
+body .cma-launcher,
+body .cma-head,
+body .cma-topic,
+body .cma-info-head,
+body .cma-send {
+  background: #1d4ed8 linear-gradient(135deg, #3b82f6, #1d4ed8);
+}
+/* Наведение — тот же градиент, чуть темнее. Без этого assistant.css
+   ставил сплошной цвет, и переход background-color шёл от прозрачного
+   фона градиента — кнопка на миг вспыхивала белым. */
+body .cma-launcher:hover,
+body .cma-topic:hover:not(:disabled),
+body .cma-send:hover:not(:disabled) {
+  background: #1e40af linear-gradient(135deg, #2563eb, #1e40af);
 }
