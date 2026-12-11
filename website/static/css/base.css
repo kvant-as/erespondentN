@@ -3518,6 +3518,16 @@ main {
 .content-pod-menu nav ul li[data-action="all_reports"] .count-img {
   color: #6b7280;
 }
+/* вкладки читателя — отчёты до отправки на проверку */
+.content-pod-menu nav ul li[data-action="filling"] .count-img {
+  color: #8b5cf6;
+}
+.content-pod-menu nav ul li[data-action="control_passed"] .count-img {
+  color: #14b8a6;
+}
+.content-pod-menu nav ul li[data-action="agreed"] .count-img {
+  color: #84cc16;
+}
 .count-img {
   width: 32px;
   height: 32px;
@@ -5488,6 +5498,24 @@ th.resizable .resizer {
 .placeholder-icon svg:hover {
   transform: scale(1.05);
   background: rgba(102, 126, 234, 0.15);
+}
+/* иллюстрация пустого FAQ (FAQ.html) */
+.faq-placeholder-art {
+  margin-bottom: 20px;
+  line-height: 0;
+}
+.faq-placeholder-art svg {
+  width: 200px;
+  max-width: 60vw;
+  height: auto;
+  animation: faqArtFloat 5s ease-in-out infinite;
+}
+@keyframes faqArtFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-placeholder-art svg { animation: none; }
 }
 .faq-content-placeholder.modern h2 {
   display: flex;
@@ -10239,53 +10267,6 @@ h2.security-head {
 }
 
 /* ============================================
-   ЧАСТЫЕ ВОПРОСЫ НА ГЛАВНОЙ (begin_page.html, website/home_faq.py)
-   Простой список вопросов с тире, без рамок; клик ведёт на статью в FAQ.
-   ============================================ */
-.home-faq {
-  max-width: 1200px;
-  margin: 0 auto 70px;
-  box-sizing: border-box;
-}
-.home-faq-item {
-  position: relative;
-  display: block;
-  padding: 18px 0 18px 26px;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.6;
-  color: #1b2430;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-.home-faq-item::before {
-  content: '—';
-  position: absolute;
-  left: 0;
-  top: 18px;
-  color: #1b2430;
-}
-.home-faq-item:hover {
-  color: var(--blue-back);
-}
-.home-faq-item:focus-visible {
-  outline: 2px solid var(--blue-back);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-@media (max-width: 600px) {
-  .home-faq {
-    padding: 5px 15px;
-  }
-  .home-faq-item {
-    padding: 14px 0 14px 22px;
-    font-size: 15.5px;
-  }
-  .home-faq-item::before {
-    top: 14px;
-  }
-}
-/* ============================================
    ЧАТ ПОДДЕРЖКИ (common_models.assistant) — цвета erespondentN.
    Как у кнопок .app-btn: градиент #3b82f6 → #1d4ed8. Переменные задаются
    на body, а не на :root: assistant.css подключается позже base.css, и его
@@ -10301,7 +10282,7 @@ body {
   --cma-link: #1d4ed8;
   --cma-surface-alt: #eff4fd;
   --cma-border: #d6e0f0;
-  --cma-bubble-user: #e3ecfd;
+  --cma-bubble-user: #e3ecfd; 
   --cma-bubble-user-border: #bfd2f8;
   --cma-peek-from: #3b82f6;
   --cma-peek-to: #1d4ed8;
@@ -10313,7 +10294,7 @@ body .cma-head,
 body .cma-topic,
 body .cma-info-head,
 body .cma-send {
-  background: #1d4ed8 linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: #5d78c2 linear-gradient(135deg, #3b82f6, #1d4ed8);
 }
 /* Наведение — тот же градиент, чуть темнее. Без этого assistant.css
    ставил сплошной цвет, и переход background-color шёл от прозрачного
@@ -10322,4 +10303,86 @@ body .cma-launcher:hover,
 body .cma-topic:hover:not(:disabled),
 body .cma-send:hover:not(:disabled) {
   background: #1e40af linear-gradient(135deg, #2563eb, #1e40af);
+}
+
+/* ============================================
+   МЕНЮ ПРОФИЛЯ (.left_menu) НА ТЕЛЕФОНЕ — нижняя панель как в enPlans
+   (.header-cont .navigation-container): стеклянная капсула, только иконки,
+   под активной — мягкая синяя подсветка, над ней — тёмная подсказка
+   с названием раздела. Цвета erespondentN (--blue-back).
+   ============================================ */
+@media (max-width: 768px) {
+  .left_menu {
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: none;
+    width: auto;
+    max-width: none;
+    height: 60px;
+    border-radius: 32px;
+    background: rgba(185, 185, 185, 0.4);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    z-index: 80;
+  }
+  .left_menu .sticky_status {
+    height: 100%;
+    padding: 0 10px;
+    justify-content: space-around;
+  }
+  .left_menu .sticky_status li,
+  .left_menu .sticky_status li:hover {
+    position: relative;
+    flex: 0 0 auto;
+    flex-direction: row;
+    height: auto;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 100px;
+    background: transparent !important;
+    transition: background-color 0.3s ease, opacity 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .left_menu .sticky_status li:active {
+    opacity: 0.7;
+  }
+  .left_menu .sticky_status li.active_li {
+    background: rgba(0, 115, 192, 0.12) !important;
+  }
+  .left_menu .sticky_status li svg {
+    width: 22px !important;
+    height: 22px !important;
+    margin: 0 !important;
+    fill: var(--black, #1b2430);
+    color: var(--black, #1b2430);
+    transition: color 0.3s ease;
+  }
+  .left_menu .sticky_status li.active_li svg {
+    fill: var(--blue-back) !important;
+    color: var(--blue-back) !important;
+  }
+  .left_menu .sticky_status li:last-child svg {
+    fill: #e5484d;
+    color: #e5484d;
+  }
+  /* название активного раздела — подсказкой над иконкой */
+  .left_menu .sticky_status li.active_li a {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translateX(-50%);
+    margin: 0 0 10px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: #333;
+    color: #fff;
+    font-size: 12px !important;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
 }

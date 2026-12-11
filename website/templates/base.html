@@ -318,209 +318,62 @@
 
     </main>
 
-    {# Единое информационное окно. Раньше было пять отдельных info-modal-content
-       (по страницам), теперь один набор слайдов, который показывается один раз
-       на пользователя. Какие слайды видны — зависит от роли:
-         respondent  → слайды для заполняющих отчёты (data-role="respondent")
-         auditor     → слайды для проверяющих (data-role="auditor")
-         admin       → все слайды
-       Показ больше не привязан к незаполненному профилю (см. cookie.js).
-       Выводится только на странице /profile (без подстраниц /profile/...).
-       ВРЕМЕННО ОТКЛЮЧЕНО: чтобы включить, поставьте info_modal_enabled = true. #}
-    {% set info_modal_enabled = false %}
+    {# Информационное окно: общий набор слайдов для всех ролей, показывается
+       один раз (cookie info-modal-v2, см. static/js/cookie.js) и только на
+       странице /profile (без подстраниц /profile/...). Поменяли слайды и окно
+       нужно показать снова — смените имя cookie в cookie.js.
+       Картинки — снимки страниц под тестовым пользователем, без реальных данных.
+       Отключить: поставьте info_modal_enabled = false. #}
+    {% set info_modal_enabled = true %}
     {% if info_modal_enabled and current_user.is_authenticated and request.path == '/profile' %}
-    {% set _info_role = 'admin' if current_user.is_admin else ('auditor' if (current_user.is_region_auditor or current_user.is_reader) else 'respondent') %}
-    <div id="system-info-modal" class="modal" style="display: none;" data-user-role="{{ _info_role }}">
+    <div id="system-info-modal" class="modal" style="display: none;">
         <div class="info-modal-content">
             {{ icons.icon_close() }}
             <div class="info-modal-content">
                 <div class="modal-slides-container">
-                    {# ---------- Слайды для респондентов ---------- #}
-                    <div class="modal-slide" data-role="respondent">
+                    <div class="modal-slide">
                         <div class="slide-counter"></div>
                         <div class="slide-layout">
                             <div class="slide-info">
                                 <h3>Добро пожаловать</h3>
-                                <p>Если есть необходимость изменить персональные данные перейдите на страницу в личном кабинете <strong>«Общее»</strong>. Для этого нажмите кнопку <strong>«Параметры профиля»</strong>.</p>
+                                <p>Это ваш личный кабинет. Изменить персональные данные можно в разделе <strong>«Параметры профиля»</strong>, а ответы администратора и уведомления об отчётах приходят в блок <strong>«Сообщения»</strong>.</p>
                             </div>
                             <div class="slide-image">
                                 <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/welcome-slide.png')}}" alt="welcome">
+                                    <img style="transform: none;" src="{{ url_for('static', filename='img/info-news/info-welcome.png') }}" alt="Личный кабинет">
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-slide active" data-role="respondent">
+                    <div class="modal-slide">
                         <div class="slide-counter"></div>
                         <div class="slide-layout">
                             <div class="slide-info">
-                                <h3>Работать с отчетами теперь удобнее</h3>
-                                <p>Найти нужный отчет в списке было не просто. Теперь при нажатии на кнопку <strong>«Просмотр»</strong> откроется страница для заполнения отчета.</p>
+                                <h3>Онлайн-консультант</h3>
+                                <p>Появился виртуальный помощник. Нажмите на круглую кнопку с гарнитурой в правом нижнем углу, выберите тему — и получите ответ сразу. Если готового ответа нет, вопрос уйдёт в службу поддержки.</p>
                             </div>
                             <div class="slide-image">
                                 <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/info-modal-new1.png')}}" alt="Новые функции">
+                                    <img style="transform: none;" src="{{ url_for('static', filename='img/info-news/info-chat.png') }}" alt="Онлайн-консультант">
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-slide" data-role="respondent">
+                    <div class="modal-slide">
                         <div class="slide-counter"></div>
                         <div class="slide-layout">
                             <div class="slide-info">
-                                <h3>Видео и новые возможности</h3>
-                                <p>Мы обновили обучающее видео, чтобы вы быстрее освоились в программе. В новом ролике мы подробно разобрали каждый этап работы, добавили наглядные примеры и пояснения, которые помогут вам уверенно пользоваться всеми функциями.</p>
+                                <h3>Видеоинструкция и справка</h3>
+                                <p>В разделе <a class="instruction-link" href="/FAQ#video-guide">«Помощь»</a> есть видео о работе с отчётом и подробные статьи: заполнение, контроль, отправка с ЭЦП и статусы отчётов.</p>
                             </div>
                             <div class="slide-image">
                                 <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/info-modal-new2.png')}}" alt="Новые функции">
-                                    <button onclick="window.location.href='/FAQ#video-guide'" class="video-play-button" aria-label="Воспроизвести видео">
+                                    <img style="transform: none;" src="{{ url_for('static', filename='img/info-news/info-video.png') }}" alt="Видеоинструкция">
+                                    <button onclick="window.location.href='/FAQ#video-guide'" class="video-play-button" aria-label="Смотреть видеоинструкцию">
                                         <svg viewBox="0 0 24 24" width="24" height="24">
                                             <path d="M8 5v14l11-7z" fill="currentColor"/>
                                         </svg>
                                     </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- <div class="modal-slide" data-role="respondent">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Квитанции отчета</h3>
-                                <p>Обновленная страница с параметрами отчета содержащая контакты проверяющего лица, историю проверок с датами и замечаниями.</p>
-                                <p>В случае возникновения вопросов по поводу статуса вашего отчета, вы можете обращаться к лицу указанному в разделе <strong>Проверяющий отчет</strong>.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/report-tickets-slide.png')}}" alt="Новые функции">
-                                </div>
-                            </div>
-                        </div>
-                    </div> -->
-                    <div class="modal-slide" data-role="respondent">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Новая форма</h3>
-                                <p>С 1-го квартала 2026 года вводится в действие обновленная форма «Сведения о нормах расхода и (или) предельных уровнях потребления топливно-энергетических ресурсов».</p>
-                                <p>Что изменилось:</p>
-                                <ul>
-                                    <li>Удален код строки 9100 «Всего потребление (сумма строк 9001, 9010)»;</li>
-                                    <li>Добавлен расширенный перечень видов продукции.</li>
-                                </ul>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/info-modal-new3.png')}}" alt="Новые функции">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-slide" data-role="respondent">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Обновленная документация</h3>
-                                <p>В обновленной <a class="instruction-link" href="/FAQ#report-filling">документации</a> детально рассмотрены все аспекты заполнения таблиц, а материал изложен в понятной для пользователей форме.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <a href="/FAQ#report-filling">
-                                        <img style="transform: scale(1.2);" src="{{ url_for('static', filename='img/info-news/info-report-2.png') }}" alt="Новые функции">
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- <div class="modal-slide" data-role="respondent">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Заполните свой профиль</h3>
-                                <p>Укажите персональные данные респондента заполняющего отчеты.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/profile-slide-1.png')}}" alt="welcome">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-slide" data-role="respondent">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Выберите организацию</h3>
-                                <p>Нажмите на иконку "🔎" и в открывшемся окне найдите свою организацию через поиск, кликните по ней.</p>
-                                <p>Не забудьте сохранить данные кликнув на <strong>«Применить изменения»</strong>.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img style="transform: scale(1.3);" src="{{ url_for('static', filename='img/info-news/profile-slide-2.png')}}" alt="welcome">
-                                </div>
-                            </div>
-                        </div>
-                    </div> -->
-
-                    {# ---------- Слайды для проверяющих (аудитор / читатель) ---------- #}
-                    <div class="modal-slide" data-role="auditor">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Работать с отчетами теперь удобнее</h3>
-                                <p>Найти нужный отчет в списке было не просто. Теперь при нажатии на кнопку <strong>«Просмотр»</strong> откроется страница для заполнения отчета. Также как вернуть отчет к статусу «Непросмотренный» при клике на <strong>«Отменить действие»</strong>.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/audit-area-1.png')}}" alt="Новые функции">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-slide" data-role="auditor">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Новые возможности</h3>
-                                <p>Была обновлена <a class="instruction-link" href="/FAQ#audit-process">документация</a>, чтобы вы быстрее освоились в программе, подробно разобрали каждый этап работы, добавили наглядные примеры и пояснения, которые помогут вам уверенно пользоваться всеми функциями.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/audit-area-2.png')}}" alt="Новые функции">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-slide" data-role="auditor">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Новая форма</h3>
-                                <p>С 1-го квартала 2026 года вводится в действие обновленная форма «Сведения о нормах расхода и (или) предельных уровнях потребления топливно-энергетических ресурсов».</p>
-                                <p>Что изменилось:</p>
-                                <ul>
-                                    <li>Удален код строки 9100 «Всего потребление (сумма строк 9001, 9010)»;</li>
-                                    <li>Добавлен расширенный перечень видов продукции.</li>
-                                </ul>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/info-modal-new3.png')}}" alt="Новые функции">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-slide" data-role="auditor">
-                        <div class="slide-counter"></div>
-                        <div class="slide-layout">
-                            <div class="slide-info">
-                                <h3>Обновленная работа с квитанциями</h3>
-                                <p>Улучшенная навигация: квитанции перенесены вниз отчета, а сводка по отчету вынесена в отдельный информационный блок.</p>
-                            </div>
-                            <div class="slide-image">
-                                <div class="image-placeholder">
-                                    <img src="{{ url_for('static', filename='img/info-news/audit-report-area-2.png')}}" alt="Новые функции">
                                 </div>
                             </div>
                         </div>
@@ -629,7 +482,7 @@
                             <table class="cookie-table">
                                 <thead><tr><th scope="col">Название</th><th scope="col">Назначение</th><th scope="col">Срок хранения</th></tr></thead>
                                 <tbody>
-                                    <tr><td><code>info-modal</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>
+                                    <tr><td><code>info-modal-v2</code></td><td>Информационное окно уже показано</td><td>1 год</td></tr>
                                 </tbody>
                             </table>
                         </div>

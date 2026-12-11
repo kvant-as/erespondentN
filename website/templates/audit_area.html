@@ -31,8 +31,47 @@
                             <section>
                                 <div class = "functions_menu">
                                     <nav>
-                                        <ul class="menu_audit">     
-                                            <li data-action="not_viewed" title="Непросмотренные"> 
+                                        <ul class="menu_audit">
+                                            {#  Читатель видит и отчёты до отправки на проверку — только просмотр
+                                                (get_reports_by_status, READER_ONLY_TABS в website/report.py). #}
+                                            {% if current_user.is_reader %}
+                                            <li data-action="filling" title="Заполнение">
+                                                <svg class="count-img" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path d="M21.731 2.269a2.625 2.625 0 00-3.712 0l-1.157 1.157 3.712 3.712 1.157-1.157a2.625 2.625 0 000-3.712zM19.513 8.199l-3.712-3.712-8.4 8.4a5.25 5.25 0 00-1.32 2.214l-.8 2.685a.75.75 0 00.933.933l2.685-.8a5.25 5.25 0 002.214-1.32l8.4-8.4z"/>
+                                                    <path d="M5.25 5.25a3 3 0 00-3 3v10.5a3 3 0 003 3h10.5a3 3 0 003-3V13.5a.75.75 0 00-1.5 0v5.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5V8.25a1.5 1.5 0 011.5-1.5h5.25a.75.75 0 000-1.5H5.25z"/>
+                                                </svg>
+                                                <a class="li-title">
+                                                    <span>Заполн.</span>
+                                                    <div class="count-reports">
+                                                        <span>...</span>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                            <li data-action="control_passed" title="Контроль пройден">
+                                                <svg class="count-img" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd"/>
+                                                </svg>
+                                                <a class="li-title">
+                                                    <span>Контроль</span>
+                                                    <div class="count-reports">
+                                                        <span>...</span>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                            <li data-action="agreed" title="Согласовано">
+                                                <svg class="count-img" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M7.502 6h7.128A3.375 3.375 0 0118 9.375v9.375a3 3 0 003-3V6.108c0-1.505-1.125-2.811-2.664-2.94a48.972 48.972 0 00-.673-.05A3 3 0 0015 1.5h-1.5a3 3 0 00-2.663 1.618c-.225.015-.45.032-.673.05C8.662 3.295 7.554 4.542 7.502 6zM13.5 3A1.5 1.5 0 0012 4.5h4.5A1.5 1.5 0 0015 3h-1.5z" clip-rule="evenodd"/>
+                                                    <path fill-rule="evenodd" d="M3 9.375C3 8.339 3.84 7.5 4.875 7.5h9.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-9.75A1.875 1.875 0 013 20.625V9.375zm9.586 4.594a.75.75 0 00-1.172-.938l-2.476 3.096-.908-.907a.75.75 0 00-1.06 1.06l1.5 1.5a.75.75 0 001.116-.062l3-3.75z" clip-rule="evenodd"/>
+                                                </svg>
+                                                <a class="li-title">
+                                                    <span>Соглас.</span>
+                                                    <div class="count-reports">
+                                                        <span>...</span>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                            {% endif %}
+                                            <li data-action="not_viewed" title="Непросмотренные">
                                                 <svg class="count-img" viewBox="0 0 24 24" fill="currentColor">
                                                     <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
                                                     <path fill-rule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z" clip-rule="evenodd"/>

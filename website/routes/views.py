@@ -36,7 +36,6 @@ from functools import wraps
 from datetime import datetime, timedelta
 from common_models.timeutils import current_utc_time, get_previous_quarter, get_report_year
 from common_models import get_current_application_id
-from ..home_faq import HOME_FAQ
 
 
 views = Blueprint('views', __name__)
@@ -181,7 +180,6 @@ def beginPage():
                            report_data = report_data,
                            previous_quarter = get_previous_quarter(),
                            previous_year=get_report_year(),
-                           faq_items=HOME_FAQ,
                            )
 
 @views.route('/sign', methods=['GET'])
@@ -813,7 +811,11 @@ def api_audit_data():
         'to_download': len(get_reports_by_status('to_download', year_filter, quarter_filter, region_filter)),
         'all_reports': len(get_reports_by_status('all_reports', year_filter, quarter_filter, region_filter))
     }
-    
+    if current_user.is_reader:
+        from ..report import READER_ONLY_TABS
+        for tab in READER_ONLY_TABS:
+            stats[tab] = len(get_reports_by_status(tab, year_filter, quarter_filter, region_filter))
+
     return jsonify({
         'success': True,
         'reports': reports_data,

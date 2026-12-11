@@ -85,13 +85,5 @@
         </div>
     {%else%}
     {%endif%}
-        {# Частые вопросы — вместо прежней формы обратной связи (вопросы теперь
-           задаются в чате поддержки). Тексты: website/home_faq.py.
-           Простой список с тире, без рамок; клик ведёт на статью в FAQ. #}
-        <section class="home-faq" id="home-faq" aria-label="Частые вопросы">
-            {% for item in faq_items %}
-            <a class="home-faq-item" href="/FAQ#{{ item.slug }}">{{ item.question }}</a>
-            {% endfor %}
-        </section>
 </div>
 {% endblock %}
