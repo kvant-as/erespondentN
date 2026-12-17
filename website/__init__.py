@@ -6,6 +6,7 @@ from flask import Flask, redirect, render_template, request, session, url_for
 from flask_login import LoginManager
 from flask_babel import Babel
 from flask_migrate import Migrate
+from common_models.migrating import init_migrations
 from flask_bcrypt import Bcrypt
 from flask_wtf.csrf import CSRFProtect
 from dotenv import load_dotenv
@@ -25,7 +26,8 @@ def _notify_support_reply(chat, content):
     """Ответ поддержки в чате → сообщение в «Сообщения» профиля (в
     erespondentN уведомления — это Message, а не колокольчик enPlans).
     Текст ответа не повторяем — он читается в самом чате."""
-    from common_models import Message, current_utc_time
+    from common_models import current_utc_time
+    from .models import Message
     from common_models.assistant import _topic
     from common_models import db
     topic = _topic(chat.chat_type)
@@ -83,11 +85,15 @@ def create_app():
     app.config['SESSION_ENFORCE_IN_DEBUG'] = True
 
     db.init_app(app)
+    # Модели приложения (отчёты / планы) объявляют связи общих моделей
+    # (user.reports, user.plans …) через backref — регистрируем их сразу.
+    from . import models  # noqa: F401
     babel.init_app(app)
     bcrypt.init_app(app)
-    migrate.init_app(app, db,
-                     directory=str(files('common_models') / 'migrations'),
-                     render_as_batch=True)
+    # Своя схема «eresp» и своя история миграций (migrations/ приложения);
+    # общая схема core — команды `flask core-db …`, всё сразу — `flask upgrade-all`.
+    init_migrations(app, db, migrate, schema='eresp',
+                    directory=os.path.join(app.root_path, '..', 'migrations'))
     csrf.init_app(app) 
        
     setup_logging(app)

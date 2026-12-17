@@ -6,9 +6,9 @@ from eres_admin import AdminSite, Field as F
 from common_models import (
     db, current_utc_time, count_online, get_current_application_id,
     org_accounts_cell, org_egr_state_display, org_egr_refresh,
-    User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry, News,
-    Report, Version_report, Ticket, DirUnit, DirProduct, Sections, Message,
+    User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry, News, DirUnit,
 )
+from .models import Report, Version_report, Ticket, DirProduct, Sections, Message
 
 site = AdminSite(
     brand="ErespondentN",
