@@ -22,23 +22,6 @@ csrf = CSRFProtect()
 bcrypt = Bcrypt()
 
 
-def _notify_support_reply(chat, content):
-    """Ответ поддержки в чате → сообщение в «Сообщения» профиля (в
-    erespondentN уведомления — это Message, а не колокольчик enPlans).
-    Текст ответа не повторяем — он читается в самом чате."""
-    from common_models import current_utc_time
-    from .models import Message
-    from common_models.assistant import _topic
-    from common_models import db
-    topic = _topic(chat.chat_type)
-    title = topic.title if topic else 'Обращение'
-    db.session.add(Message(
-        recipient_id=chat.created_by_id,
-        text=f'Новый ответ в чате поддержки по обращению «{title}»',
-        create_time=current_utc_time(),
-    ))
-
-
 def create_app():
     app = Flask(__name__, static_url_path='/static')
 
@@ -156,7 +139,7 @@ def create_app():
             help_url='/FAQ#update-organization',
         ),
         Topic('dif', 'Другое', 'все остальные вопросы'),
-    ], login_endpoint='views.login', notify=_notify_support_reply)
+    ], login_endpoint='views.login')
 
     # schema is managed by Alembic (common_models/migrations); run `flask db upgrade`
 

@@ -14,7 +14,7 @@
                 {% if current_user.is_authenticated%}
                     {% if user.is_admin or not (user.is_region_auditor or user.is_reader) %}
                         <button onclick="window.location.href='/reports'" class="app-btn">
-                            {{ icons.icon_add() }}
+                            {{ icons.icon_list_add() }}
                             <span>Подать отчет</span>
                         </button>
                     {% elif user.is_region_auditor or user.is_reader %}

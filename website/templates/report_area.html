@@ -158,7 +158,7 @@
         {# empty-state и таблица теперь всегда в DOM, JS переключает их
            видимость после AJAX-обновления (см. refreshReportsTable в base.js) #}
         <div class="empty-state" id="reports-empty-state"{% if report %} style="display: none;"{% endif %}>
-            {{ icons.icon_no_file() }}
+            {{ icons.icon_file_plus() }}
             <h3>Нет доступных отчетов</h3>
             <p>У вас пока что нет отчетов. Чтобы начать работу, создайте новый отчет.</p>
         </div>
@@ -169,7 +169,7 @@
     <div class="modal-content">
         <div class="modal-header">
             <h3 class="change-position">Создание отчета</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <form method="POST" action="/create-report">
             <input type="hidden" name="modal_add_year" id="selected-year-add" value="{{previous_year}}">
@@ -208,7 +208,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="model_but_area right">
                 <button type="submit" class="app-btn">
-                    {{ icons.icon_add() }}
+                    {{ icons.icon_list_add() }}
                     <span>Создать отчет</span>
                 </button>
             </div>
@@ -220,7 +220,7 @@
     <div class="modal-content">
         <div class="modal-header">
             <h3 class="change-position">Редактирование периода отчета</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <form method="POST" action="/change-period-report">
             <input type="hidden" name="modal_change_report_year" id="selected-year-change" value="">
@@ -260,7 +260,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="model_but_area right">
                 <button type="submit" class="app-btn">
-                    {{ icons.icon_add() }}
+                    {{ icons.icon_list_add() }}
                     <span>Применить изменения</span>
                 </button>
             </div>
@@ -272,7 +272,7 @@
     <div class="modal-content">
         <div class="modal-header">
             <h3 class="change-position">Копирование отчета</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <form method="POST" id="copy-report-form">
             <input type="hidden" name="modal_copy_report_year" id="selected-year-copy">
@@ -312,7 +312,7 @@
             <div id="selector-info-copy" class="period-info"></div>
             <div class="model_but_area">
                 <button type="submit" formaction="/copy-report" class="app-btn">
-                    {{ icons.icon_coppy() }}
+                    {{ icons.icon_copy() }}
                     <span>Скопировать отчет</span>
                 </button>
             </div>
@@ -326,12 +326,12 @@
         <span>Редактировать период</span>
     </button>
     <button id = "link_coppy_report">
-        {{ icons.icon_coppy() }}
+        {{ icons.icon_copy() }}
         <span>Скопировать</span>
     </button>
     <form id="deleteReport" method="POST" action="/delete-report/">
         <button type="submit" id="del_reportButton">
-            {{ icons.icon_delete() }}
+            {{ icons.icon_trash() }}
             <span>Удалить</span>
         </button>
     </form>

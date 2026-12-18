@@ -1,4 +1,4 @@
-"""Модели erespondentN: отчёты, версии, разделы, квитанции, сообщения,
+"""Модели erespondentN: отчёты, версии, разделы, квитанции,
 справочник продукции. Общие модели (пользователи, организации, справочники)
 лежат в common_models и реэкспортируются отсюда, чтобы код приложения брал всё
 из website.models."""
@@ -7,23 +7,9 @@ from sqlalchemy.orm import relationship, backref
 
 from common_models import (
     db, current_utc_time,
-    User, Organization, Region, Ministry, DirUnit, News,
+    User, Organization, Region, Ministry, DirUnit, News, Notification,
 )
 
-
-class Message(db.Model):
-    __tablename__ = 'message'
-    __table_args__ = {'schema': 'eresp'}
-    id = db.Column(db.Integer, primary_key=True)
-    create_time = db.Column(db.DateTime, default=current_utc_time)
-    sender_id = db.Column(db.Integer, db.ForeignKey('core.user.id'), nullable=True)
-    recipient_id = db.Column(db.Integer, db.ForeignKey('core.user.id'), nullable=True)
-    to_admin = db.Column(db.Boolean, default=False)
-    is_read = db.Column(db.Boolean, default=False)
-    read_time = db.Column(db.DateTime, nullable=True)
-    text = db.Column(db.String(500))
-    sender = db.relationship('User', foreign_keys=[sender_id], backref=backref('sent_messages', lazy=True, cascade="all, delete-orphan"))
-    recipient = db.relationship('User', foreign_keys=[recipient_id], backref=backref('received_messages', lazy=True, cascade="all, delete-orphan"))
 
 class Report(db.Model):
     __tablename__ = 'report'
@@ -105,6 +91,6 @@ class Sections(db.Model):
 
 __all__ = [
     'User', 'Organization', 'Region', 'Ministry',
-    'Message', 'Report', 'Version_report', 'Ticket',
+    'Notification', 'Report', 'Version_report', 'Ticket',
     'DirUnit', 'DirProduct', 'Sections', 'News',
 ]

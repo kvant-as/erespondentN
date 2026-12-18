@@ -320,7 +320,7 @@
             </div>
             <div id="empty-state" class="empty-state-container" style="display: none;">
                 <div class="empty-state">
-                    {{ icons.icon_no_file() }}
+                    {{ icons.icon_file_plus() }}
                     <h3>Нет доступных отчетов</h3>
                     <p>За выбранный период отчеты не найдены.</p>
                 </div>
@@ -343,16 +343,16 @@
     <form id="deleteReport" method="POST" action="/rollbackreport/">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" id="rollbackButton">
-            {{ icons.icon_cancel() }}
+            {{ icons.icon_close() }}
             <span>Отменить действие</span>
         </button>
     </form>
     <button type="submit" class="disabled">
-        {{ icons.icon_export() }}
+        {{ icons.icon_download() }}
         <span>Скачать</span>
     </button>
     <button type="submit" class="disabled">
-        {{ icons.icon_delete() }}
+        {{ icons.icon_trash() }}
         <span>Удалить</span>
     </button>
 </div>
@@ -360,7 +360,7 @@
     <div class="modal-content">
         <div class = "modal-header">
             <h3 class = "change-position">Проверка отчетов</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <input type="hidden" name="year" id="selected-year-audit" value="{{year_filter}}">
         <input type="hidden" name="quarter" id="selected-quarter-audit" value="{{quarter_filter}}">
@@ -421,7 +421,7 @@
     <div class="modal-content">
         <div class="modal-header">
             <h3 class="change-position">Экспорт одобренных отчетов</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <form id="export_form" method="POST" class="export-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -461,7 +461,7 @@
                 <label class="format-option">
                     <input type="radio" name="format" value="DBF">
                     <div class="format-option-content">
-                        {{ icons.icon_file() }}
+                        {{ icons.icon_file_text() }}
                         <div class="format-text">
                             <span class="format-title">.dbf</span>
                             <span class="format-description">База данных для других систем</span>
@@ -472,7 +472,7 @@
                 <label class="format-option">
                     <input type="radio" name="format" value="XML">
                     <div class="format-option-content">
-                        {{ icons.icon_file() }}
+                        {{ icons.icon_file_text() }}
                         <div class="format-text">
                             <span class="format-title">.xml</span>
                             <span class="format-description">Универсальный формат для обмена данными</span>

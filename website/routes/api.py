@@ -11,7 +11,7 @@ from common_models import current_utc_time
 
 from .. import db
 from ..models import (
-    Organization, Message
+    Organization, Notification
 )
 
 from website.export import export_tasks
@@ -185,36 +185,15 @@ def download_export(task_id):
 @login_required
 def get_messages_api():
     try:
-        # Общий поток обращений к администратору (to_admin=True) сюда больше
-        # не попадает — обращения идут через чат поддержки
-        # (common_models.assistant). Здесь, как и для обычных
-        # пользователей, только личный "почтовый ящик" — сообщения,
-        # адресованные лично этому пользователю.
-        messages = Message.query.filter_by(recipient_id=current_user.id).order_by(Message.id.desc()).all()
-        
-        messages_data = []
-        for msg in messages:
-            sender_info = {}
-            if msg.sender:
-                sender_info = {
-                    'email': msg.sender.email,
-                    'fio': f"{msg.sender.last_name or ''} {msg.sender.first_name or ''} {msg.sender.patronymic_name or ''}".strip(),
-                    'telephone': msg.sender.telephone,
-                    'is_admin': msg.sender.is_admin
-                }
+        notifications = Notification.query.filter_by(user_id=current_user.id)\
+            .order_by(Notification.id.desc()).all()
+        messages_data = [{
+            'id': n.id,
+            'create_time': n.created_at.strftime('%d.%m.%Y %H:%M') if n.created_at else '',
+            'text': n.message,
+            'is_read': bool(n.is_read),
+        } for n in notifications]
 
-            messages_data.append({
-                'id': msg.id,
-                'create_time': msg.create_time.strftime('%d.%m.%Y %H:%M'),
-                'text': msg.text,
-                'sender_id': msg.sender_id,
-                'sender': sender_info,
-                'recipient_id': msg.recipient_id,
-                'is_read': msg.is_read,
-                'read_time': msg.read_time.strftime('%d.%m.%Y %H:%M') if msg.read_time else None,
-                'to_admin': msg.to_admin,
-            })
-        
         return jsonify({
             'success': True,
             'messages': messages_data,
@@ -232,17 +211,8 @@ def get_messages_api():
 @login_required
 def mark_all_read_api():
     try:
-        unread_messages = Message.query.filter_by(
-            recipient_id=current_user.id,
-            is_read=False
-        ).all()
-        
-        count = len(unread_messages)
-        
-        for msg in unread_messages:
-            msg.is_read = True
-            msg.read_time = current_utc_time()
-        
+        count = Notification.query.filter_by(user_id=current_user.id, is_read=False)\
+            .update({'is_read': True})
         db.session.commit()
         
         return jsonify({
