@@ -1,43 +1,73 @@
 # erespondentN
 
 ![Python](https://img.shields.io/badge/python-3.12-blue)
-[![Built by shlneo](https://img.shields.io/badge/Built%20by-Shlneo%20-blue)](https://github.com/shlneo)
+![Framework](https://img.shields.io/badge/framework-Flask-blue)
+![Database](https://img.shields.io/badge/db-PostgreSQL-blue)
 
-### Info
+Web application for respondents' quarterly departmental reports "Information on
+consumption rates and (or) marginal levels of consumption of fuel and energy
+resources": filling in and checking reports, review and approval, messages,
+admin panel.
 
-The web application automates the processes of respondents forming reports in the form of departmental quarterly reports — "Information on consumption rates and (or) marginal levels of consumption of fuel and energy resources."
+[erespondentn.energoeffect.gov.by](https://erespondentn.energoeffect.gov.by/)
 
-### Version
+## Requirements
 
-5.7.14
+- Python 3.12
+- PostgreSQL 17+
+- [common-models](../common-models) and [eres-admin](../eres-admin) next to the app:
 
-### Requirements
-
-- python `3.12.0`
-- add `.env` with settings
-- PostgreSql `17`
-
-### Database Settings
-
-Create database `erespondentdb` with superuser `admin` for an example.
-
-### Installation app
-
-1. Clone the `erespondentN` repository.
-
-2. Enter the commands:
-```bash 
-python -m venv .venv                    # Create a virtual environment
-.venv\Scripts\activate                  # Activate the virtual environment
-pip install -r requirements.txt         # Install the libraries
+```
+eres/
+├─ common-models/
+├─ eres-admin/
+├─ erespondentN/
+└─ enPlans/
 ```
 
-### Launch
+## Install
 
-```bash 
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Linux: source .venv/bin/activate
+pip install -r requirements.txt # also installs ../eres-admin
+pip install -e ../common-models
+```
+
+Settings are read from `website/.env`: the PostgreSQL connection
+(`postrgeuser`, `postrgepass`, `postrgedbname`), `SECRET_KEY`, `PORT`, mail and
+other service keys.
+
+## Database
+
+PostgreSQL database shared with enPlans. App tables are in the `eresp` schema
+(models in `website/models.py`, migrations in `migrations/`); shared tables are
+in the `core` schema (common-models).
+
+```bash
+flask --app main upgrade-all              # create / update: core, then eresp
+flask --app main db migrate -m "..."      # after changing website/models.py
+flask --app main db current               # current revision of eresp
+```
+
+More on schemas and migrations in the common-models README.
+
+## Run
+
+```bash
 python main.py
 ```
 
-### Link
+## Layout
 
-[erespondentn.energoeffect.gov.by](https://erespondentn.energoeffect.gov.by/)
+| Path | Contents |
+|---|---|
+| `website/models.py` | app models (`eresp` schema) |
+| `website/routes/` | pages and API |
+| `website/admin.py` | admin panel sections (eres-admin) |
+| `website/templates/`, `website/static/` | templates, JS, CSS, images |
+| `migrations/` | migration history of the `eresp` schema |
+
+## License
+
+Proprietary software, see [LICENSE](LICENSE).
