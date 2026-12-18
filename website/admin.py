@@ -20,7 +20,14 @@ site = AdminSite(
     now=current_utc_time,
 )
 
-site.link("Сообщения администратору", "admin_messages.list_view", group="Обращения", icon="message")
+site.link("Обращения в поддержку", "cm_assistant_admin.list_view", group="Обращения", icon="message")
+
+
+def _support_chat_rows():
+    """Превью обращений в поддержку для панели на главной странице админки
+    (общий компонент common_models.assistant)."""
+    from common_models.assistant import support_dashboard_rows
+    return support_dashboard_rows(limit=12)
 
 
 def _scope_to_this_app(query):
@@ -82,7 +89,7 @@ def _news_scope_to_this_app(query):
 site.register(
     User, name="Пользователи", group="Основные", stat_label="Пользователей",
     list_display=["id", "email", "organization", "begin_time"],
-    list_badges=["is_admin", "is_region_auditor", "is_reader"],
+    list_badges=["is_admin", "is_region_auditor", "is_reader", ("is_support", "Техподдержка")],
     search=["email", "last_name", "first_name", "telephone"],
     scope_query=_scope_to_this_app,
     on_save=_user_on_save,
@@ -92,6 +99,8 @@ site.register(
         F("telephone", "Телефон"), F("post", "Должность"),
         F("is_admin", "Администратор", type="bool"),
         F("is_reader", "Читатель", type="bool"),
+        F("is_support", "Техподдержка", type="bool",
+          help="Видит все обращения в чате поддержки и отвечает на них. Доступа к админ-панели не даёт."),
         F("is_region_auditor", "Аудитор", readonly=True, display=_user_auditor_display,
           help="Не редактируется: аудитором становится аккаунт регионального управления по надзору — "
                "для этого выберите такую организацию в поле «Организация»."),
@@ -336,6 +345,15 @@ site.dashboard(
     breakdowns=[
         {"title": "Версии отчётов по статусам", "rows": _version_status_rows, "icon": "layers"},
         {"title": "Отчёты по годам", "rows": _report_year_rows, "icon": "file"},
+    ],
+    panels=[
+        {
+            "title": "Обращения в поддержку",
+            "rows": _support_chat_rows,
+            "empty": "Открытых обращений нет",
+            "more_endpoint": "cm_assistant_admin.list_view",
+            "more_label": "Все обращения",
+        },
     ],
     actions=[
         {

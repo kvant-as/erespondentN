@@ -368,6 +368,13 @@ def control_func(id):
 
     return redirect(request.referrer) 
 
+READER_ONLY_TABS = {
+    'filling': 'Заполнение',
+    'control_passed': 'Контроль пройден',
+    'agreed': 'Согласовано',
+}
+
+
 def get_reports_by_status(status, year=None, quarter=None, region=None, sort='asc'):
     # Порядок по дате поступления (sent_time): по умолчанию сначала ранние —
     # проверяющие разбирают отчёты в порядке очереди.
@@ -377,7 +384,10 @@ def get_reports_by_status(status, year=None, quarter=None, region=None, sort='as
             'not_viewed': 'Отправлен',
             'remarks': 'Есть замечания',
             'to_download': 'Одобрен',
-            'to_delete': 'Готов к удалению'
+            'to_delete': 'Готов к удалению',
+            'filling': 'Заполнение',
+            'control_passed': 'Контроль пройден',
+            'agreed': 'Согласовано',
         }
         return status_map.get(status)
 
@@ -388,7 +398,13 @@ def get_reports_by_status(status, year=None, quarter=None, region=None, sort='as
         'Одобрен',
         'Готов к удалению'
     ]
-    
+    # Читатель видит и отчёты, ещё не отправленные на проверку (только
+    # просмотр): вкладки «Заполн.», «Контроль», «Соглас.» и в «Все».
+    if status in READER_ONLY_TABS and not current_user.is_reader:
+        return []
+    if current_user.is_reader:
+        statuses = statuses + list(READER_ONLY_TABS.values())
+
     if year:
         filters.append(Report.year == year)
     if quarter:

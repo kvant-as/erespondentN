@@ -21,6 +21,22 @@ csrf = CSRFProtect()
 bcrypt = Bcrypt()
 
 
+def _notify_support_reply(chat, content):
+    """Ответ поддержки в чате → сообщение в «Сообщения» профиля (в
+    erespondentN уведомления — это Message, а не колокольчик enPlans).
+    Текст ответа не повторяем — он читается в самом чате."""
+    from common_models import Message, current_utc_time
+    from common_models.assistant import _topic
+    from common_models import db
+    topic = _topic(chat.chat_type)
+    title = topic.title if topic else 'Обращение'
+    db.session.add(Message(
+        recipient_id=chat.created_by_id,
+        text=f'Новый ответ в чате поддержки по обращению «{title}»',
+        create_time=current_utc_time(),
+    ))
+
+
 def create_app():
     app = Flask(__name__, static_url_path='/static')
 
@@ -80,13 +96,48 @@ def create_app():
     from .routes.auth import auth
     from .routes.dbs import dbs
     from .routes.api import api
-    from .routes.admin_messages import admin_messages_bp
 
     app.register_blueprint(views, url_prefix='/')
     app.register_blueprint(auth, url_prefix='/')
     app.register_blueprint(dbs, url_prefix='/')
     app.register_blueprint(api, url_prefix='/api')
-    app.register_blueprint(admin_messages_bp, url_prefix='/admin/messages')
+
+    # Чат поддержки — общий компонент common_models.assistant (как в enPlans):
+    # API /api/chat, обращения в админке /admin/support-chats. Заменил
+    # прежнюю форму обратной связи и «Сообщения администратору».
+    # Тексты help — короткий пересказ разделов FAQ (templates/FAQ.html);
+    # при правке FAQ стоит обновить и их.
+    from common_models.assistant import Topic, init_assistant
+    init_assistant(app, topics=[
+        Topic(
+            'report-fill', 'Заполнение отчёта', 'продукция, контроль, отправка',
+            help=(
+                'Продукция добавляется в меню над таблицей отчёта: раздел '
+                '«Продукция» → «Добавить».\n\n'
+                'Чтобы пройти контроль, в строке «Прочее потребление» '
+                '(код 9010) заполните «Примечание» в каждом разделе: '
+                'Топливо, Тепло, Электро. Если прочего потребления не было, '
+                'напишите «Отсутствует».\n\n'
+                'Порядок: «Контроль» → «Согласовать» → «Отправить» с файлом '
+                'сертификата ЭЦП.'
+            ),
+            help_url='/FAQ#report-filling',
+        ),
+        Topic(
+            'org-edit', 'Данные организации', 'наименование, адрес, регион',
+            help=(
+                'Данные организации загружаются из ЕГР по УНП — вручную '
+                'их менять не нужно.\n\n'
+                '1. Откройте профиль, раздел «Организация».\n'
+                '2. Нажмите «Обновить данные организации».\n'
+                '3. Появится список изменившихся полей или сообщение, что '
+                'данные совпадают с ЕГР.\n\n'
+                'Сменить организацию, выбранную при регистрации, нельзя.'
+            ),
+            help_url='/FAQ#update-organization',
+        ),
+        Topic('dif', 'Другое', 'все остальные вопросы'),
+    ], login_endpoint='views.login', notify=_notify_support_reply)
 
     # schema is managed by Alembic (common_models/migrations); run `flask db upgrade`
 
