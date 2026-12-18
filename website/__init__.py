@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta
 from importlib.resources import files
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, redirect, render_template, request, send_from_directory, session, url_for
 from flask_login import LoginManager
 from flask_babel import Babel
 from flask_migrate import Migrate
@@ -53,12 +53,13 @@ def create_app():
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
     app.config['TESTING'] = False
     app.config['APP_NAME'] = os.getenv('APP_NAME', 'erespondentn')
+    app.config['SESSION_COOKIE_NAME'] = os.getenv('SESSION_COOKIE_NAME', 'erespondentn-session')
 
     app.config['LOG_LEVEL'] = os.getenv('LOG_LEVEL', 'INFO')
     app.config['LOG_JSON'] = os.getenv('LOG_JSON')
     app.config['LOG_STATIC_REQUESTS'] = os.getenv('LOG_STATIC_REQUESTS')
     app.config['LOG_TO_FILE'] = os.getenv('LOG_TO_FILE')
-    app.config['LOG_DIR'] = os.getenv('LOG_DIR', 'logs')
+    app.config['LOG_DIR'] = os.getenv('LOG_DIR', '../uploads/erespondentn/logs')
     app.config['LOG_FILE'] = os.getenv('LOG_FILE', 'erespondentn.json')
 
     # common_models.sessions
@@ -83,6 +84,18 @@ def create_app():
     app.config['EGR_API_KEY'] = os.getenv('EGR_API_KEY')
     app.config['EGR_TIMEOUT'] = float(os.getenv('EGR_TIMEOUT', 15))
     app.config['SESSION_ENFORCE_IN_DEBUG'] = True
+
+    # Загружаемые файлы — вне кода приложения, в uploads/erespondentn рядом
+    # с папкой проекта. Относительный путь считается от папки проекта.
+    app.config['ATTACHMENTS_UPLOAD_FOLDER'] = os.path.normpath(os.path.join(
+        os.path.dirname(app.root_path),
+        os.getenv('ATTACHMENTS_UPLOAD_FOLDER', '../uploads/erespondentn')))
+    app.config['NEWS_IMG_FOLDER'] = os.path.join(app.config['ATTACHMENTS_UPLOAD_FOLDER'], 'news', 'img')
+    os.makedirs(app.config['NEWS_IMG_FOLDER'], exist_ok=True)
+
+    @app.route('/news/img/<path:filename>')
+    def news_img(filename):
+        return send_from_directory(app.config['NEWS_IMG_FOLDER'], filename)
 
     db.init_app(app)
     # Модели приложения (отчёты / планы) объявляют связи общих моделей

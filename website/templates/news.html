@@ -36,7 +36,7 @@
                 <a class="news_feature" href="/news/{{ feature.id }}">
                     <div class="news_feature_img">
                         {% if feature.img_name %}
-                            <img src="{{ url_for('static', filename='img/news/' + feature.img_name) }}" alt="{{ feature.title }}" loading="lazy">
+                            <img src="{{ url_for('news_img', filename=feature.img_name) }}" alt="{{ feature.title }}" loading="lazy">
                         {% else %}
                             {{ icons.icon_news() }}
                         {% endif %}
