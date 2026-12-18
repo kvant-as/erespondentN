@@ -172,8 +172,38 @@
         
         <div class="faq-content-container" id="faqContent">
             <div class="faq-content-placeholder modern">
-                <div class="placeholder-icon">
-                    {{ icons.icon_faq() }}
+                {# Иллюстрация «справка»: карточка со списком вопросов и значок «?»
+                   (цвета кнопок .app-btn). Иконка меню icon_faq здесь не используется. #}
+                <div class="faq-placeholder-art" aria-hidden="true">
+                    <svg viewBox="0 0 200 160" width="200" height="160" fill="none">
+                        <defs>
+                            <linearGradient id="faqArtGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#3b82f6"/>
+                                <stop offset="1" stop-color="#1d4ed8"/>
+                            </linearGradient>
+                            <filter id="faqArtShadow" x="-20%" y="-20%" width="140%" height="150%">
+                                <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1d4ed8" flood-opacity="0.16"/>
+                            </filter>
+                        </defs>
+                        <rect x="46" y="22" width="118" height="104" rx="16" fill="#dbe7fd" transform="rotate(8 105 74)"/>
+                        <g filter="url(#faqArtShadow)">
+                            <rect x="34" y="26" width="118" height="104" rx="16" fill="#fff"/>
+                        </g>
+                        <rect x="50" y="46" width="10" height="10" rx="5" fill="#bfd2f8"/>
+                        <rect x="68" y="47" width="64" height="8" rx="4" fill="#e3ecfd"/>
+                        <rect x="50" y="70" width="10" height="10" rx="5" fill="url(#faqArtGrad)"/>
+                        <rect x="68" y="71" width="52" height="8" rx="4" fill="#bfd2f8"/>
+                        <rect x="50" y="94" width="10" height="10" rx="5" fill="#bfd2f8"/>
+                        <rect x="68" y="95" width="70" height="8" rx="4" fill="#e3ecfd"/>
+                        <g filter="url(#faqArtShadow)">
+                            <circle cx="152" cy="40" r="24" fill="url(#faqArtGrad)"/>
+                        </g>
+                        <path d="M145.5 35.5a6.5 6.5 0 1 1 9.6 5.7c-1.9 1-3.1 2.4-3.1 4.3v1" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                        <circle cx="152" cy="52.5" r="2.2" fill="#fff"/>
+                        <circle cx="26" cy="40" r="4" fill="#bfd2f8"/>
+                        <circle cx="180" cy="104" r="5" fill="#dbe7fd"/>
+                        <path d="M178 76v8M174 80h8" stroke="#93b4f5" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
                 </div>
                 <h2>
               
@@ -370,7 +400,7 @@
 
                         <div class="answer-highlight-second">
                             <div class="highlight-icon">💡</div>
-                            <p>Саму организацию, выбранную при регистрации, изменить нельзя. Если она выбрана ошибочно, напишите администратору через <a class="instruction-link" href="/#askquestion-form">форму обратной связи</a>.</p>
+                            <p>Саму организацию, выбранную при регистрации, изменить нельзя. Если она выбрана ошибочно, напишите в <a class="instruction-link" href="#" data-cma-trigger>чат поддержки</a>.</p>
                         </div>
                         {{ faq_img('11.png', 'Меню страницы отчетов') }}
 
@@ -425,25 +455,23 @@
             <div class="info_page info_faq" data-question-id="7" data-slug="ask-question" style="display: none;">
                 <div class="faq_question_info">
                     <div class="info_page_name">
-                        <h1>Как задать вопрос администратору?</h1>
+                        <h1>Как задать вопрос в чат поддержки?</h1>
                     </div>
                     <div class="infos">
-                        <p>Вопрос администратору отправляется через форму обратной связи на главной странице. Отправлять вопросы могут только авторизованные пользователи.</p>
+                        <p>Вопросы задаются в чате поддержки — кнопка с гарнитурой в правом нижнем углу любой страницы. Писать в чат могут только авторизованные пользователи.</p>
 
                         <ol class="steps-list">
-                            <li>Войдите в систему и перейдите к <a class="instruction-link" href="/#askquestion-form">форме обратной связи</a>.</li>
-                            <li>Выберите тип вопроса и опишите проблему.</li>
-                            <li>Нажмите «Отправить вопрос».</li>
+                            <li>Войдите в систему и откройте <a class="instruction-link" href="#" data-cma-trigger>чат поддержки</a>.</li>
+                            <li>Выберите тему: «Заполнение отчёта», «Данные организации» или «Другое». Для первых двух чат сразу покажет короткую подсказку.</li>
+                            <li>Если подсказка не помогла, опишите вопрос и отправьте сообщение.</li>
                         </ol>
-
-                        {{ faq_img('askquestion-form-default.png', 'Форма обратной связи') }}
 
                         <div class="answer-highlight-second">
                             <div class="highlight-icon">⏱️</div>
-                            <p>Ответ администратора появится в разделе «Сообщения» профиля и придёт на вашу электронную почту. Обычно ответ приходит в течение 1–2 рабочих дней.</p>
+                            <p>Ответ появится прямо в чате, а уведомление о нём придёт в раздел «Сообщения» профиля. Всю переписку можно открыть в чате в любой момент.</p>
                         </div>
                         <div class="answer-highlight-note">
-                            Опишите проблему подробно: какой отчёт, за какой период, что именно не получается. Так администратор быстрее поможет.
+                            Опишите проблему подробно: какой отчёт, за какой период, что именно не получается. Так поддержка быстрее поможет. В одном обращении можно отправить до 15 сообщений.
                         </div>
                     </div>
                 </div>
@@ -1016,7 +1044,7 @@
                             <p>Выбранную при регистрации организацию изменить нельзя. Обновлять её данные из ЕГР можно в любой момент, см. <a class="instruction-link" href="/FAQ#update-organization">как обновить данные организации</a>.</p>
                             
                             <div class="answer-highlight-note">
-                                Если организация не находится по УНП, проверьте номер: УНП состоит из 9 цифр. Если номер верный, а организация всё равно не находится, напишите администратору через <a class="instruction-link" href="/#askquestion-form">форму обратной связи</a>.
+                                Если организация не находится по УНП, проверьте номер: УНП состоит из 9 цифр. Если номер верный, а организация всё равно не находится, напишите в <a class="instruction-link" href="#" data-cma-trigger>чат поддержки</a>.
                             </div>
                         </div>
 
@@ -1024,8 +1052,6 @@
                         {{ faq_img('no-org.png', 'Сообщение «Такой организации нет»') }}
                         {# ЗАМЕНИТЬ СКРИНШОТ: главная страница (был img/post/66.jpg) #}
                         {{ faq_img('66.jpg', 'Кнопка «?» на главной странице') }}
-                        {# ЗАМЕНИТЬ СКРИНШОТ: форма обратной связи (был img/post/askquestion-form.png) #}
-                        {{ faq_img('askquestion-form.png', 'Форма добавления организации') }}
                         {# ЗАМЕНИТЬ СКРИНШОТ: ответ администратора (был img/post/edit-org-success.png) #}
                         {{ faq_img('edit-org-success.png', 'Ответ на заявку') }}
                     </div>
@@ -1226,7 +1252,7 @@
 
                         <div class="answer-highlight-second">
                             <div class="highlight-icon">💡</div>
-                            <p>Сменить организацию, выбранную при регистрации, нельзя. Если у организации не указан УНП, кнопка обновления недоступна — напишите администратору через <a class="instruction-link" href="/#askquestion-form">форму обратной связи</a> и укажите УНП.</p>
+                            <p>Сменить организацию, выбранную при регистрации, нельзя. Если у организации не указан УНП, кнопка обновления недоступна — напишите в <a class="instruction-link" href="#" data-cma-trigger>чат поддержки</a> и укажите УНП.</p>
                         </div>
                     </div>
                 </div>

@@ -297,7 +297,8 @@ def add_personal_parametrs():
         current_user.telephone = telephone
         db.session.commit()
 
-        if not current_user.organization_id:
+        # Техподдержка работает без организации (только чат поддержки).
+        if not current_user.organization_id and not current_user.is_support:
             flash('Данные сохранены. Укажите организацию по УНП', 'error')
             return redirect(url_for('views.profile_org'))
         flash('Данные успешно обновлены', 'success')
