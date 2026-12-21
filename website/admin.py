@@ -1,14 +1,15 @@
 """ErespondentN admin — описание моделей для движка eres-admin."""
 
+from flask import current_app
 from werkzeug.security import generate_password_hash
 
 from eres_admin import AdminSite, Field as F
 from common_models import (
     db, current_utc_time, count_online, get_current_application_id,
     org_accounts_cell, org_egr_state_display, org_egr_refresh,
-    User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry, News,
-    Report, Version_report, Ticket, DirUnit, DirProduct, Sections, Message,
+    User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry, News, DirUnit,
 )
+from .models import Report, Version_report, Ticket, DirProduct, Sections, Notification
 
 site = AdminSite(
     brand="ErespondentN",
@@ -170,7 +171,8 @@ site.register(
         F("title", "Заголовок", required=True),
         F("text", "Текст", type="text", rows=8),
         F("img_name", "Картинка (обложка)", type="file",
-          upload_to="static/img/news", accept="image/*"),
+          upload_to=lambda: current_app.config["NEWS_IMG_FOLDER"],
+          public_url="/news/img", hashed_name=True, accept="image/*"),
         F("is_published", "Опубликовано", type="bool", default=True,
           help="Снимите галочку, чтобы скрыть новость с сайта"),
         F("application_id", "Приложение", readonly=True, display=_user_application_display,
@@ -273,17 +275,22 @@ site.register(
 #  Обращения / служебные
 # --------------------------------------------------------------------------- #
 
+def _notifications_scope_to_this_app(query):
+    """Таблица уведомлений общая — админка видит только своих пользователей."""
+    return query.join(User, Notification.user).filter(
+        User.application_id == get_current_application_id())
+
+
 site.register(
-    Message, name="Сообщения", group="Обращения", stat_label="Сообщений",
-    list_display=["id", "sender", "recipient", "text", "create_time"],
-    list_badges=["to_admin", "is_read"], search=["text"], order_by="-id", per_page=50,
+    Notification, name="Уведомления", group="Обращения", stat_label="Уведомлений",
+    list_display=["id", "user", "message", "created_at"],
+    list_badges=["is_read"], search=["message"], order_by="-id", per_page=50,
+    scope_query=_notifications_scope_to_this_app,
     fields=[
-        F("sender_id", "Отправитель", type="fk-search", target=User, target_label="email"),
-        F("recipient_id", "Получатель", type="fk-search", target=User, target_label="email"),
-        F("text", "Текст", type="text", required=True),
-        F("to_admin", "Администратору", type="bool"),
+        F("user_id", "Пользователь", type="fk-search", target=User, target_label="email", required=True),
+        F("message", "Сообщение", type="text", required=True),
         F("is_read", "Прочитано", type="bool"),
-        F("read_time", "Прочитано в", type="datetime"),
+        F("created_at", "Создано", type="datetime"),
     ],
 )
 
@@ -340,7 +347,8 @@ site.dashboard(
          "distinct": "user_id", "scope": _daily_activity_scope},
         {"title": "Отправленные отчёты", "model": Version_report, "date_attr": "sent_time"},
         {"title": "Новые пользователи", "model": User, "date_attr": "begin_time", "scope": _scope_to_this_app},
-        {"title": "Сообщения", "model": Message, "date_attr": "create_time"},
+        {"title": "Уведомления", "model": Notification, "date_attr": "created_at",
+         "scope": _notifications_scope_to_this_app},
     ],
     breakdowns=[
         {"title": "Версии отчётов по статусам", "rows": _version_status_rows, "icon": "layers"},

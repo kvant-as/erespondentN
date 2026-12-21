@@ -7714,15 +7714,12 @@ a.news_pager_btn:active {
     width: 26px !important;
     height: 26px !important;
     margin: 0 auto 4px;
-    fill: #666;
     color: #666;
   }
   .sticky_status li.active_li svg {
-    fill: var(--blue-back) !important;
     color: var(--blue-back) !important;
   }
   .sticky_status li:last-child svg {
-    fill: #ff3b30;
     color: #ff3b30;
   }
   .sticky_status li.active_li,
@@ -10356,16 +10353,13 @@ body .cma-send:hover:not(:disabled) {
     width: 22px !important;
     height: 22px !important;
     margin: 0 !important;
-    fill: var(--black, #1b2430);
     color: var(--black, #1b2430);
     transition: color 0.3s ease;
   }
   .left_menu .sticky_status li.active_li svg {
-    fill: var(--blue-back) !important;
     color: var(--blue-back) !important;
   }
   .left_menu .sticky_status li:last-child svg {
-    fill: #e5484d;
     color: #e5484d;
   }
   /* название активного раздела — подсказкой над иконкой */

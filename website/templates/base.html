@@ -60,15 +60,15 @@
                             <span class="menu-text">Прочее</span>
                             <ul class="admin-dropdown-menu">
                                 <li onclick="window.location.href='/reports'">
-                                    {{ icons.icon_reports() }}
+                                    {{ icons.icon_file_text() }}
                                     Отчеты
                                 </li>
                                 <li onclick="window.location.href='/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}&region=all'">
-                                    {{ icons.icon_audit() }}
+                                    {{ icons.icon_shield_check() }}
                                     Проверка
                                 </li>
                                 <li onclick="window.location.href='/admin'">
-                                    {{ icons.icon_admin() }}
+                                    {{ icons.icon_lock() }}
                                     Админ панель
                                 </li>
                             </ul>
@@ -105,7 +105,7 @@
             <div id="user-navigation" class="user-navigation">
                 {% if current_user.is_authenticated %}
                     <button onclick="window.location.href='/profile'">
-                        {{ icons.icon_profile() }}
+                        {{ icons.icon_user() }}
                         <span>Мой профиль</span>
                     </button>
                     
@@ -115,7 +115,7 @@
                     </button>
                     
                     <button type="button" data-cma-trigger>
-                        {{ icons.icon_email() }}
+                        {{ icons.icon_mail() }}
                         <span>Чат поддержки</span>
                     </button>
                     
@@ -123,20 +123,20 @@
                     
                     {% if current_user.is_admin %}
                         <button onclick="window.location.href='/admin'">
-                            {{ icons.icon_admin() }}
+                            {{ icons.icon_lock() }}
                             <span>Админ панель</span>
                         </button>
                         <hr>
                     {% endif %}
                     
                     <button onclick="window.location.href='/'">
-                        {{ icons.icon_dashboard() }}
+                        {{ icons.icon_home() }}
                         <span>Главная</span>
                     </button>
                     
                     {% if current_user.is_admin or not (current_user.is_region_auditor or current_user.is_reader) %}
                         <button onclick="window.location.href='/reports'">
-                            {{ icons.icon_reports() }}
+                            {{ icons.icon_file_text() }}
                             <span>Отчеты</span>
                         </button>
                     {% endif %}
@@ -144,13 +144,13 @@
                     {% if current_user.is_admin or current_user.is_region_auditor or current_user.is_reader %}
                         {% set audit_url = '/audit-area/not_viewed?year=' ~ previous_year ~ '&quarter=' ~ previous_quarter ~ '&region=all'%}
                         <button onclick="window.location.href='{{ audit_url }}'">
-                            {{ icons.icon_audit() }}
+                            {{ icons.icon_shield_check() }}
                             <span>Проверка</span>
                         </button>
                     {% endif %}
                     
                     <button onclick="window.location.href='/news'">
-                        {{ icons.icon_news() }}
+                        {{ icons.icon_newspaper() }}
                         <span>Новости</span>
                     </button>
                     
@@ -160,7 +160,7 @@
                     </button>
                     
                     <button onclick="window.location.href='/FAQ'">
-                        {{ icons.icon_faq() }}
+                        {{ icons.icon_help() }}
                         <span>Ответы на вопросы</span>
                     </button>
 
@@ -175,12 +175,12 @@
 
                 {% else %}
                     <button onclick="window.location.href='/'">
-                        {{ icons.icon_dashboard() }}
+                        {{ icons.icon_home() }}
                         <span>Главная</span>
                     </button>
                     
                     <button onclick="window.location.href='/news'">
-                        {{ icons.icon_news() }}
+                        {{ icons.icon_newspaper() }}
                         <span>Новости</span>
                     </button>
                     
@@ -190,7 +190,7 @@
                     </button>
                     
                     <button onclick="window.location.href='/FAQ'">
-                        {{ icons.icon_faq() }}
+                        {{ icons.icon_help() }}
                         <span>Ответы на вопросы</span>
                     </button>
 
@@ -213,7 +213,7 @@
           <div class="modal-content">
               <div class="modal-header">
                   <h3 class="change-position">Отправить отчет</h3>
-                  {{ icons.icon_close() }}
+                  {{ icons.icon_close(cls='close') }}
               </div>
               <div class="glass-info-block" style = "max-width: 550px;">
                   <p>Перетащите файл сертификата ЭЦП для отправки отчета. Если у вас возникнут вопросы, пожалуйста, ознакомьтесь с <a href="/FAQ#ecp-certificate" class="instruction-link">инструкцией</a> по работе.</p>
@@ -268,7 +268,7 @@
         <div class="modal-content tickets-modal">
             <div class="modal-header">
                 <h3 class="change-position" id="ticketsModalTitle">Квитанции отчета</h3>
-                {{ icons.icon_close() }}
+                {{ icons.icon_close(cls='close') }}
             </div>
             <div class="tickets-modal-body" data-tickets-body></div>
         </div>
@@ -278,13 +278,13 @@
         <div class="modal-content confirm-modal">
             <div class="modal-header">
                 <h3 class="change-position" id="confirmModalTitle">Подтвердите удаление</h3>
-                {{ icons.icon_close() }}
+                {{ icons.icon_close(cls='close') }}
             </div>
             <p class="confirm-modal-text" id="confirmModalText"></p>
             <div class="confirm-modal-actions">
                 <button type="button" class="app-btn app-btn--secondary" data-confirm-cancel>Отмена</button>
                 <button type="button" class="app-btn app-btn--danger" data-confirm-ok>
-                    {{ icons.icon_delete() }}
+                    {{ icons.icon_trash() }}
                     <span>Удалить</span>
                 </button>
             </div>
@@ -328,7 +328,7 @@
     {% if info_modal_enabled and current_user.is_authenticated and request.path == '/profile' %}
     <div id="system-info-modal" class="modal" style="display: none;">
         <div class="info-modal-content">
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
             <div class="info-modal-content">
                 <div class="modal-slides-container">
                     <div class="modal-slide">
@@ -382,10 +382,10 @@
             </div>
             <div class="slides-navigation-vertical">
                 <button class="slide-prev-vertical" aria-label="Предыдущий слайд">
-                    {{ icons.icon_prev_slide() }}
+                    {{ icons.icon_chevron_left() }}
                 </button>
                 <button class="slide-next-vertical" aria-label="Следующий слайд">
-                    {{ icons.icon_next_slide() }}
+                    {{ icons.icon_chevron_right() }}
                 </button>
             </div>
         </div>
@@ -522,11 +522,11 @@
                 <h4 onclick="window.location.href='/contacts'">Контакты</h4>
                 <ul>
                     <li>
-                        {{ icons.icon_email() }}
+                        {{ icons.icon_mail() }}
                         <a href="mailto:energoeffect@gosstandart.gov.by">energoeffect@gosstandart.gov.by</a>
                     </li>
                     <li>
-                        {{ icons.icon_location() }}
+                        {{ icons.icon_map_pin() }}
                         <a>г. Минск, пл. Свободы 17</a>
                     </li>
                     <li>

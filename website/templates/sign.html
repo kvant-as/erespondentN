@@ -26,8 +26,8 @@
                         <label for="email" class="float-label">Email</label>
                     </div>
                     <div class="float-label-container">
-                        {{ icons.icon_eye() }}
-                        {{ icons.icon_close_eye() }}
+                        {{ icons.icon_eye(cls='show-icon', size=20, style='display: none;') }}
+                        {{ icons.icon_eye_off(cls='hide-icon', size=20) }}
                         <input
                             type="password"
                             id="password-field"
@@ -41,8 +41,8 @@
                         <div data-cm-pwmeter="#password-field" data-min="5"></div>
                     </div>
                     <div class="float-label-container">
-                        {{ icons.icon_eye1() }}
-                        {{ icons.icon_close_eye1() }}
+                        {{ icons.icon_eye(cls='show-icon1', size=20, style='display: none;') }}
+                        {{ icons.icon_eye_off(cls='hide-icon1', size=20) }}
                         <input
                             type="password"
                             id="password-field1"
@@ -72,7 +72,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="log_buttons_area">
                     <button type="submit" class = "submit_button app-btn">
-                        {{ icons.icon_sign() }}
+                        {{ icons.icon_login() }}
                         <span>Зарегистрироваться</span>
                     </button>
                     <div class="under-link">

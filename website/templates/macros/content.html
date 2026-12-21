@@ -359,7 +359,7 @@
                 <a class="back_orbital" href="/reports" onclick="return ReturnPoint.go('er-return-reports', '/reports')">Вернуться к отчетам</a>
             </span>
             <span class="svg-arr"> 
-                {{ icons.icon_arrow_right() }}
+                {{ icons.icon_chevron_right() }}
             </span>
             <span data-report-status>
                 {% if current_version %}{{ status_report(current_version) }}{% endif %}
@@ -369,7 +369,7 @@
             <span class="status-badge video-check" 
                 title="Перейти к видео-инструкции" 
                 onclick="window.open('/FAQ#video-guide', '_blank'); return false;">
-                {{ icons.icon_video_redirect() }} 
+                {{ icons.icon_play_circle() }} 
                 <span>Видео-инструкция</span>
             </span>
         </div>
@@ -441,7 +441,7 @@
                 <a class="back_orbital" href="/audit-area/not_viewed" onclick="return ReturnPoint.go('er-return-audit', '/audit-area/not_viewed')">Вернуться к отчетам</a>
             </span>
             <span class="svg-arr">
-                {{ icons.icon_arrow_right() }}
+                {{ icons.icon_chevron_right() }}
             </span>
             <span>
                 {{ status_report(current_version) }}
@@ -504,7 +504,7 @@
     {{ tickets_track(version, tickets_list) }}
 {% else %}
     <div class="tickets-modal-empty">
-        {{ icons.icon_tickets() }}
+        {{ icons.icon_ticket(cls='messages-header__icon') }}
         <p>Квитанции появятся после отправки отчёта на проверку.</p>
     </div>
 {% endif %}
@@ -520,7 +520,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="version_id" value="{{ version.id }}">
         <button type="submit" class="app-btn app-btn--secondary">
-            {{ icons.icon_print() }}
+            {{ icons.icon_printer(size=24) }}
             <span>Печать всех квитанций</span>
         </button>
     </form>
@@ -576,7 +576,7 @@
                 <div class="review-decision-btns">
                     <button type="submit" name="decision" value="delete" class="app-btn app-btn--danger" data-review-needs-text
                             data-confirm="Отчёт получит статус «Готов к удалению»: организация не сможет его исправить и должна будет создать новый."{% if not has_draft %} disabled{% endif %}>
-                        {{ icons.icon_delete() }}
+                        {{ icons.icon_trash() }}
                         <span>К удалению</span>
                     </button>
                     <button type="submit" name="decision" value="{{ 'remarks' if has_draft else 'approve' }}"
@@ -603,27 +603,27 @@
     <nav class = "left_menu">
         <ul class="sticky_status">
         <li class="{% if active_tab == 'common' %}active_li{% endif %}" onclick="window.location.href='/profile/common'">
-            {{ icons.user_icon() }}
+            {{ icons.icon_user() }}
             <a class="left_menu_text">Личные данные</a>
         </li>
         <li class="{% if active_tab == 'org' %}active_li{% endif %}" onclick="window.location.href='/profile/organization'">
-            {{ icons.icon_org() }}
+            {{ icons.icon_building() }}
             <a>Организация</a>
         </li>
         <li class="{% if active_tab == 'pass' %}active_li{% endif %}" onclick="window.location.href='/profile/password'">
-            {{ icons.lock_icon() }}
+            {{ icons.icon_lock() }}
             <a>Безопасность</a>
         </li>
         <li class="{% if active_tab == 'session' %}active_li{% endif %}" onclick="window.location.href='/profile/session'">
-            {{ icons.session_icon() }}
+            {{ icons.icon_monitor() }}
             <a>Сессии</a>
         </li>
         <li class="{% if active_tab == 'danger' %}active_li{% endif %}" onclick="window.location.href='/profile/danger-zone'">
-            {{ icons.danger_icon() }}
+            {{ icons.icon_alert() }}
             <a>Опасная зона</a>
         </li>
         <li onclick="window.location.href='/logout'">
-            {{ icons.logout_icon() }}
+            {{ icons.icon_logout() }}
             <a>Выйти</a>
         </li>
         </ul>

@@ -26,8 +26,8 @@
                         <label for="email" class="float-label">Email</label>
                     </div>
                     <div class="float-label-container">
-                        {{ icons.icon_eye() }}
-                        {{ icons.icon_close_eye() }}
+                        {{ icons.icon_eye(cls='show-icon', size=20, style='display: none;') }}
+                        {{ icons.icon_eye_off(cls='hide-icon', size=20) }}
                         <input
                             type="password"
                             id="password-field"
