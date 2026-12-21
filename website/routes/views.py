@@ -28,7 +28,7 @@ from website.organization import create_new_organization, get_current_quarter, u
 
 from ..email import send_email
 from website.sessions import session_required
-from ..models import Region, User, Organization, Report, Version_report, Ticket, DirUnit, DirProduct, Sections, Message, News
+from ..models import Region, User, Organization, Report, Version_report, Ticket, DirUnit, DirProduct, Sections, Notification, News
 from .. import db
 from sqlalchemy import asc, case, desc
 from functools import wraps
@@ -1485,7 +1485,7 @@ def apply_review_decision(version, status_itog, note=None, replace_note=False):
         text += f" Замечания проверяющего: {note}"
     recipient = report.user
     if recipient is not None:
-        db.session.add(Message(text=text, recipient_id=recipient.id))
+        db.session.add(Notification(user_id=recipient.id, message=text))
     db.session.commit()
 
     if recipient is None or not recipient.email:
@@ -1670,9 +1670,9 @@ def rollbackreport(id):
                             review_ticket.note = None
                     current_version.hasNot = bool(review_ticket is not None and review_ticket.note)
 
-                    user_message = Message(
-                        text = f"Статус отчета был изменен аудитором на «Отправлен».",
-                        recipient_id = recipient_user.id
+                    user_message = Notification(
+                        user_id=recipient_user.id,
+                        message="Статус отчета был изменен аудитором на «Отправлен».",
                     )
                     db.session.add(user_message)
                     db.session.commit()

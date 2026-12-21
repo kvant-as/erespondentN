@@ -9,7 +9,7 @@
                 <a class="back_orbital" href="/">ErespondentN</a>
             </span>
             <span class="svg-arr">
-                {{ icons.icon_arrow_right() }}
+                {{ icons.icon_chevron_right() }}
             </span>
             <span>
                 <a>Новости</a>
@@ -36,9 +36,9 @@
                 <a class="news_feature" href="/news/{{ feature.id }}">
                     <div class="news_feature_img">
                         {% if feature.img_name %}
-                            <img src="{{ url_for('static', filename='img/news/' + feature.img_name) }}" alt="{{ feature.title }}" loading="lazy">
+                            <img src="{{ url_for('news_img', filename=feature.img_name) }}" alt="{{ feature.title }}" loading="lazy">
                         {% else %}
-                            {{ icons.icon_news() }}
+                            {{ icons.icon_newspaper() }}
                         {% endif %}
                     </div>
                     <div class="news_feature_body">
@@ -113,7 +113,7 @@
 
         {% else %}
         <div class="news_empty">
-            {{ icons.icon_no_file() }}
+            {{ icons.icon_file_plus() }}
             <h3>Новостей пока нет</h3>
             <p>Здесь будут появляться обновления и объявления системы.</p>
         </div>

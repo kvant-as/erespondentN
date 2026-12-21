@@ -180,13 +180,13 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="version_id" value="{{ current_version.id }}">
                 <button type="submit" class="app-btn app-btn--secondary">
-                    {{ icons.icon_print() }}
+                    {{ icons.icon_printer(size=24) }}
                     <span>Печать квитанций</span>
                     <span class="review-modal-count">{{ current_version.tickets|length }}</span>
                 </button>
             </form>
             {% endif %}
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         {{ content.tickets_area(
             current_report=current_report,
@@ -206,7 +206,7 @@
     <div class="modal-content">
         <div class = "modal-header">
             <h3 class = "change-position">Добавить продукцию</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <div class="answer-highlight-second">
             <div class="highlight-icon">💡</div>
@@ -332,7 +332,7 @@
                         <span>Назад</span>
                     </button>
                     <button type="submit" class="app-btn">
-                        {{ icons.icon_add() }}
+                        {{ icons.icon_list_add() }}
                         <span>Добавить продукцию</span>
                     </button>
                 </div>
@@ -345,7 +345,7 @@
     <div class="modal-content">
         <div class = "modal-header">
             <h3 class = "change-position">Редактирование продукции</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <div class="answer-highlight-second">
             <div class="highlight-icon">💡</div>
@@ -484,7 +484,7 @@
             
             <div class="model_but_area right">
                 <button type="submit" class="app-btn">
-                    {{ icons.icon_add() }}
+                    {{ icons.icon_list_add() }}
                     <span>Применить изменения</span>
                 </button>
             </div>           
@@ -500,7 +500,7 @@
 
     <form id="remove_section_form" method="POST" action="/remove_section/">
         <button type="submit" id="remove_section" class="{% if current_version.status in ['Отправлен', 'Одобрен'] %}disabled{% endif %}">
-            {{ icons.icon_delete() }}
+            {{ icons.icon_trash() }}
             <span>Удалить</span>
         </button>
     </form>

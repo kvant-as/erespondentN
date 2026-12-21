@@ -38,7 +38,7 @@ from reportlab.pdfbase import pdfmetrics
 from .. import db
 from ..models import (
     User, Organization, Report, Version_report, DirUnit,
-    DirProduct, Sections, Ticket, Message
+    DirProduct, Sections, Ticket, Notification
 )
 
 from website.ecp import check_certificate_expiry

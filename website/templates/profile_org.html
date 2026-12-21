@@ -12,7 +12,7 @@
                 <a class = "back_orbital" href="/profile">Профиль</a>
             </span>
             <span class = "svg-arr">
-                {{ icons.icon_arrow_right() }}
+                {{ icons.icon_chevron_right() }}
             </span>
             <span>
                 <a>Организация</a>
@@ -142,7 +142,7 @@
     <div class="modal-content pf-modal">
         <div class="modal-header">
             <h3 class="change-position">Смена организации</h3>
-            {{ icons.icon_close() }}
+            {{ icons.icon_close(cls='close') }}
         </div>
         <form action="{{ url_for('views.profile_org_change') }}" method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
