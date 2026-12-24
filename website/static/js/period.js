@@ -190,8 +190,8 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-        window.periodSelectors = window.periodSelectors || {};
+    onPage(function() {
+        window.periodSelectors = {};
         
         const addSelector = document.getElementById('add-period-selector');
         if (addSelector) {

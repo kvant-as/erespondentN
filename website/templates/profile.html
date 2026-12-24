@@ -8,7 +8,7 @@
     </div>
     <div class = "account_functions">
         <div class = "account_links">
-            <button class = "account_buttons" onclick="window.location.href='/profile/common'">
+            <button class = "account_buttons" data-nav-href="/profile/common">
                 <div class="first_path">
                     <img src="{{ url_for('static', filename='img/people.png')}}"  alt="">
                     <span>Параметры профиля</span>
@@ -16,16 +16,16 @@
                 {{ icons.icon_chevron_right() }}
             </button>
             
-            <button class = "account_buttons" onclick="window.location.href='/FAQ'">
+            <button class = "account_buttons" data-nav-href="/FAQ">
                 <div class="first_path">
                     <img src="{{ url_for('static', filename='img/faq.png')}}"  alt="">
-                    <span>Ответы на вопросы</span>
+                    <span>Помощь</span>
                 </div>
                 {{ icons.icon_chevron_right() }}
             </button>
 
                    {%if current_user.is_admin or not (current_user.is_region_auditor or current_user.is_reader)%}
-                <button class="acc-btn-otherbtn app-btn" onclick="window.location.href='/reports'">
+                <button class="acc-btn-otherbtn app-btn" data-nav-href="/reports">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
                         <path d="M12 4.5v15M4.5 12h15" />
                     </svg>
@@ -34,7 +34,7 @@
             {%else%}
             {%endif%}
             {% if current_user.is_admin or current_user.is_region_auditor or current_user.is_reader %}
-            <button class="acc-btn-otherbtn app-btn app-btn--success" onclick="window.location.href='/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}';">
+            <button class="acc-btn-otherbtn app-btn app-btn--success" data-nav-href="/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <circle cx="10" cy="10" r="7"/>
                     <path d="M15 15L21 21"/>
@@ -61,7 +61,7 @@
             </button>
 
         {%if current_user.is_admin%}
-            <button class = "account_buttons" onclick="window.location.href='/admin'">
+            <button class = "account_buttons" data-nav-href="/admin">
                 <div class="first_path">
                     <img src="{{ url_for('static', filename='img/icon_admin-panel.png')}}"  alt="">
                     <span>Админ-панель</span>

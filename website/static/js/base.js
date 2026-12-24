@@ -1,3 +1,17 @@
+// Страницы меняются без перезагрузки (page-nav.js), поэтому код, который
+// настраивает содержимое #page-content, регистрируется через onPage и
+// выполняется на каждой новой странице. Всё, что он вешает на document и
+// window, снимается при уходе с неё (page-scope.js). Общее для всех страниц
+// (шапка, меню, окна base.html) настраивается один раз, без onPage.
+var pageInits = [];
+function onPage(fn) { pageInits.push(fn); }
+function initPage() {
+    pageInits.forEach(function(fn) {
+        try { fn(); } catch (e) { console.error('[page] init failed:', e); }
+    });
+}
+document.addEventListener('DOMContentLoaded', function() { PageScope.runInPage(initPage); });
+
 // function updateOnlineCount() {
 //     fetch('/api/online-count')
 //         .then(response => response.json())
@@ -55,7 +69,7 @@ var ReturnPoint = (function() {
         go: function(key, fallback) {
             var data = read(key);
             try { sessionStorage.setItem(key + ':restore', '1'); } catch (e) {}
-            window.location.href = (data && data.url) || fallback;
+            PageNav.go((data && data.url) || fallback);
             return false;
         },
         scroll: function(state, row) {
@@ -124,6 +138,38 @@ function appConfirm(options) {
 }
 window.appConfirm = appConfirm;
 
+// «Выйти» в меню пользователя и в профиле — только после подтверждения.
+document.addEventListener('click', async function(e) {
+    if (!e.target.closest('[data-logout]')) return;
+    e.preventDefault();
+    closeUserMenu();
+    const ok = await appConfirm({
+        title: 'Выйти из аккаунта?',
+        text: 'Чтобы продолжить работу, нужно будет снова ввести логин и пароль.',
+        confirmText: 'Выйти',
+        icon: false,
+    });
+    if (ok) PageNav.go('/logout');
+});
+
+// «Раскрыть все / Свернуть все» над лентой квитанций. Подпись зависит от того,
+// что открыто сейчас: события можно раскрывать и по одному.
+document.addEventListener('click', function(e) {
+    const button = e.target.closest('[data-track-toggle]');
+    if (!button) return;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.closest('.modal').querySelectorAll('.track-event').forEach(function(item) { item.open = open; });
+});
+document.addEventListener('toggle', function(e) {
+    if (!e.target.matches?.('.track-event')) return;
+    const modal = e.target.closest('.modal');
+    const button = modal?.querySelector('[data-track-toggle]');
+    if (!button) return;
+    const all = !modal.querySelector('.track-event:not([open])');
+    button.setAttribute('aria-expanded', String(all));
+    button.querySelector('span').textContent = all ? 'Свернуть все' : 'Раскрыть все';
+}, true);
+
 // Квитанции отчёта у автора — модальное окно (#ticketsModal в base.html),
 // содержимое подгружается с /reports/<id>/tickets.
 function openTicketsModal(versionId) {
@@ -158,6 +204,10 @@ document.addEventListener('DOMContentLoaded', function() {
         var opener = e.target.closest('[data-tickets-modal]');
         if (opener) openTicketsModal(opener.dataset.ticketsModal);
     });
+});
+
+// Ссылка из письма (?tickets=1) сразу открывает квитанции отчёта.
+onPage(function() {
     var params = new URLSearchParams(window.location.search);
     var m = window.location.pathname.match(/\/reports\/(fuel|heat|electro)\/(\d+)/);
     if (params.get('tickets') === '1' && m) {
@@ -252,60 +302,14 @@ function updateHeaderButtonStyle(agreedActive, controlActive, sentActive, export
     }
 }
 
-window.addEventListener('scroll', () => {
-    const header = document.querySelector('.fixed-header');
-    const scrollY = window.scrollY;
-    let ticking = false;
-    if (!ticking) {
-        requestAnimationFrame(() => {
-            if (scrollY > 50) {
-                if (!header.classList.contains('bubble')) {
-                    header.classList.remove('bubble-reverse');
-                    header.classList.add('bubble');
-                }
-            } else if (scrollY === 0) {
-                if (header.classList.contains('bubble')) {
-                    header.classList.remove('bubble');
-                    header.classList.add('bubble-reverse');
-                    setTimeout(() => {
-                        header.classList.remove('bubble-reverse');
-                    }, 500);
-                }
+onPage(function() {
+    document.querySelectorAll('.clear-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const input = this.previousElementSibling;
+            if (input && input.tagName === 'INPUT') {
+                input.value = '';
             }
-            
-            ticking = false;
         });
-        ticking = true;
-    }
-});
-
-window.addEventListener('resize', () => {
-    const header = document.querySelector('.fixed-header');
-    const scrollY = window.scrollY;
-    
-    if (window.innerWidth <= 768) {
-        if (scrollY > 50) {
-            header.classList.add('bubble');
-        } else if (scrollY === 0) {
-            header.classList.remove('bubble');
-        }
-    }
-});
-
-window.addEventListener('resize', () => {
-    const header = document.querySelector('.fixed-header');
-    if (header && window.scrollY > 0 && window.innerWidth < 1000) {
-        header.style.boxShadow = 'none';
-    }
-});
-
-const clearButtons = document.querySelectorAll('.clear-btn');
-clearButtons.forEach(btn => {
-    btn.addEventListener('click', function() {
-        const input = this.previousElementSibling;
-        if (input && input.tagName === 'INPUT') {
-            input.value = '';
-        }
     });
 });
 
@@ -383,7 +387,7 @@ function filterSentedReports() {
     }
 
     var url = `/audit-area/${status}?year=${year}&quarter=${quarter}`;
-    window.location.href = url;
+    PageNav.go(url);
 }
 
 /* message-animation */
@@ -407,17 +411,18 @@ function filterSentedReports() {
 /* end message-animation */
 
 /* only numbers */
-var numericInputs = document.querySelectorAll('.numericInput');
-numericInputs.forEach(function(input) {
-    input.addEventListener('input', function(event) {
-        this.value = this.value.replace(/\D/g, '');
+onPage(function() {
+    document.querySelectorAll('.numericInput').forEach(function(input) {
+        input.addEventListener('input', function() {
+            this.value = this.value.replace(/\D/g, '');
+        });
     });
 });
 /* end only numbers */
 
 /* numbers + dot only */
-var numeric_dotInputs = document.querySelectorAll('.numeric_dotInput');
-numeric_dotInputs.forEach(function(input) {
+onPage(function() {
+document.querySelectorAll('.numeric_dotInput').forEach(function(input) {
     input.addEventListener('input', function(event) {
         var oldValue = this.value;
         var selectionStart = this.selectionStart;
@@ -468,6 +473,7 @@ numeric_dotInputs.forEach(function(input) {
     input.addEventListener('click', function(event) {
         this.select();
     });
+});
 });
 /* end numbers + dot only */
 
@@ -608,35 +614,10 @@ function sortTable(table, column, direction) {
     const tbody = table.querySelector('tbody');
     const rows = Array.from(tbody.querySelectorAll('tr.report_row'));
     
-    let columnIndex;
-    
-    switch(column) {
-        case 'name':
-            columnIndex = 3;
-            break;
-        case 'okpo':
-            columnIndex = 4;
-            break;
-        case 'region':
-            columnIndex = 5;
-            break;
-        case 'year':
-            columnIndex = 6;
-            break;
-        case 'quarter':
-            columnIndex = 7;
-            break;
-        case 'time':
-            columnIndex = 8;
-            break;
-        case 'status':
-            columnIndex = 9;
-            break;
-        default:
-            columnIndex = -1;
-    }
-    
-    if (columnIndex === -1) return;
+    // В строке на одну ячейку больше, чем в шапке: третья — скрытый номер отчёта.
+    const headerIndex = Array.from(table.querySelectorAll('thead th')).findIndex(th => th.dataset.sortCol === column);
+    if (headerIndex === -1) return;
+    const columnIndex = headerIndex + 1;
     
     const statusOrder = {
         'Заполнение': 1,
@@ -660,7 +641,7 @@ function sortTable(table, column, direction) {
         } else if (column === 'region') {
             valueA = cellA.querySelector('input')?.value.trim().toLowerCase() || cellA.textContent.trim().toLowerCase();
             valueB = cellB.querySelector('input')?.value.trim().toLowerCase() || cellB.textContent.trim().toLowerCase();
-        } else if (column === 'okpo') {
+        } else if (column === 'okpo' || column === 'unp') {
             valueA = cellA.querySelector('input')?.value.trim() || cellA.textContent.trim();
             valueB = cellB.querySelector('input')?.value.trim() || cellB.textContent.trim();
         } else if (column === 'quarter') {
@@ -1284,11 +1265,11 @@ function initTableSortingAudit() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+onPage(() => {
     initTableSortingAudit();
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+onPage(() => {
     if(document.querySelector('.table-report-area')){
         initResizableTables();
         initTableSorting();
@@ -1301,64 +1282,216 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-document.addEventListener('DOMContentLoaded', function () {
-    const usernavigation = document.getElementById('user-navigation');
-    const overlay = document.querySelector('.overlay');
+// Меню пользователя: на компьютере — список под аватаром, на телефоне —
+// шторка снизу с разделами плитками (mobile.css), как в enPlans. Шторка
+// переносится в <body>: у шапки есть transform, и position:fixed внутри неё
+// отсчитывался бы от шапки, а не от окна.
+const drawerMedia = window.matchMedia('(max-width: 768px)');
+const getOverlay = () => document.querySelector('.overlay');
+let userMenuHome = null;
 
+function closeUserMenu() {
+    const menu = document.getElementById('user-navigation');
+    if (!menu || !menu.classList.contains('show')) return;
+    menu.classList.remove('show');
+    menu.classList.add('hidden');
+    getOverlay()?.classList.remove('show');
+    document.body.classList.remove('drawer-open');
+    document.querySelector('.user-container')?.setAttribute('aria-expanded', 'false');
+}
+
+// Раздел, в котором сейчас пользователь: страницы меняются без перезагрузки,
+// поэтому отмечаем его на каждой странице и при каждом открытии меню.
+function markCurrentItem(items) {
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    items.forEach((item) => {
+        const href = item.dataset.navHref.split('?')[0];
+        const section = href.startsWith('/audit-area') ? '/audit-area' : href;
+        const current = path === href || (section !== '/' && section !== '/profile' && path.startsWith(`${section}/`));
+        if (current) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+    });
+}
+
+// Шапка: отметка раздела и белый фон, как только страницу прокрутили.
+onPage(function() {
+    markCurrentItem(document.querySelectorAll('.header-center [data-nav-href]'));
+    syncHeaderFill();
+});
+function syncHeaderFill() {
+    document.querySelector('.fixed-header')?.classList.toggle('is-filled', window.scrollY > 8);
+}
+window.addEventListener('scroll', syncHeaderFill, { passive: true });
+
+// «Прочее» в шапке администратора: мышью открывается наведением, пальцем и с
+// клавиатуры — нажатием. Шапка при переходах не меняется, обработчики одни.
+(function initExtraMenu() {
+    const root = document.querySelector('.admin-dropdown');
+    if (!root) return;
+    const button = root.querySelector('.menu-text');
+    let openedAt = 0;
+    let timer = null;
+
+    function toggle(open) {
+        clearTimeout(timer);
+        if (open && !root.classList.contains('is-open')) openedAt = Date.now();
+        root.classList.toggle('is-open', open);
+        button.setAttribute('aria-expanded', String(open));
+    }
+
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') toggle(true); });
+    root.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') timer = setTimeout(toggle, 180, false);
+    });
+    // Щелчок сразу после наведения не должен закрыть только что открытое.
+    button.addEventListener('click', () => {
+        toggle(!root.classList.contains('is-open') || Date.now() - openedAt < 400);
+    });
+    root.querySelector('.admin-dropdown-menu').addEventListener('click', () => toggle(false));
+    root.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !root.contains(e.relatedTarget)) toggle(false);
+    });
+    document.addEventListener('pointerdown', (e) => { if (!root.contains(e.target)) toggle(false); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !root.classList.contains('is-open')) return;
+        if (root.contains(document.activeElement)) button.focus();
+        toggle(false);
+    });
+})();
+
+function openUserMenu() {
+    const menu = document.getElementById('user-navigation');
+    if (!menu) return;
+    markCurrentItem(menu.querySelectorAll('.nav-menu-list > [data-nav-href]'));
+    menu.classList.remove('hidden');
+    menu.classList.add('show');
+    document.querySelector('.user-container')?.setAttribute('aria-expanded', 'true');
+    // Затемнение — только под шторкой на телефоне; на компьютере у меню тень.
+    if (drawerMedia.matches) {
+        getOverlay()?.classList.add('show');
+        document.body.classList.add('drawer-open');
+        menu.focus({ preventScroll: true });
+    }
+}
+
+function placeUserMenu() {
+    const menu = document.getElementById('user-navigation');
+    if (!menu || !userMenuHome) return;
+    closeUserMenu();
+    if (drawerMedia.matches) document.body.appendChild(menu);
+    else userMenuHome.appendChild(menu);
+}
+
+// Шторку на телефоне (меню, чат) можно закрыть, потянув вниз за ручку или заголовок.
+function initSheetSwipe(sheet, head, media, close) {
+    if (!sheet || !head) return;
+    let startY = null;
+    let startTime = 0;
+    let shift = 0;
+
+    head.addEventListener('pointerdown', (e) => {
+        if (!media.matches || !e.isPrimary || e.button !== 0 || e.target.closest('button')) return;
+        startY = e.clientY;
+        startTime = e.timeStamp;
+        shift = 0;
+        head.setPointerCapture(e.pointerId);
+        sheet.classList.add('is-dragging');
+    });
+    head.addEventListener('pointermove', (e) => {
+        if (startY === null) return;
+        shift = Math.max(0, e.clientY - startY);
+        sheet.style.transform = `translateY(${shift}px)`;
+    });
+    const finish = (e) => {
+        if (startY === null) return;
+        const fast = shift > 30 && shift / Math.max(1, e.timeStamp - startTime) > 0.5;
+        startY = null;
+        sheet.classList.remove('is-dragging');
+        sheet.style.transform = '';
+        if (e.type === 'pointerup' && (shift > 90 || fast)) close();
+    };
+    head.addEventListener('pointerup', finish);
+    head.addEventListener('pointercancel', finish);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const menu = document.getElementById('user-navigation');
+    const trigger = document.querySelector('.user-container');
+    if (!menu || !trigger) return;
+    userMenuHome = menu.parentElement;
+    placeUserMenu();
+    drawerMedia.addEventListener('change', placeUserMenu);
+    initSheetSwipe(menu, menu.querySelector('.user-nav-head'), drawerMedia, closeUserMenu);
+
+    trigger.addEventListener('click', () => {
+        if (menu.classList.contains('show')) closeUserMenu();
+        else openUserMenu();
+    });
+    trigger.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        trigger.click();
+    });
+    document.addEventListener('click', (e) => {
+        // Выбран пункт или нажато мимо меню. Переключатель режима меню не закрывает.
+        const item = e.target.closest('#user-navigation button');
+        if (item ? !item.hasAttribute('data-newyear-toggle') : !e.target.closest('#user-navigation, .user-container')) closeUserMenu();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeUserMenu(); });
+});
+
+// Чат поддержки (common_models.assistant) на телефоне — такая же шторка: стили
+// в mobile.css, здесь подложка, свайп и место под экранную клавиатуру.
+document.addEventListener('DOMContentLoaded', function initChatSheet() {
+    const chat = document.getElementById('cmAssistant');
+    if (!chat || !window.ChatModule) return;
+    const phone = window.matchMedia('(max-width: 480px)');
+    const view = window.visualViewport;
+    let shown = false;
+
+    const fitKeyboard = () => {
+        const covered = view ? window.innerHeight - view.height - view.offsetTop : 0;
+        if (shown && covered > 1) {
+            chat.style.setProperty('--cma-keyboard', `${covered}px`);
+            chat.style.setProperty('--cma-room', `${view.height - 8}px`);
+        } else {
+            chat.style.removeProperty('--cma-keyboard');
+            chat.style.removeProperty('--cma-room');
+        }
+    };
+    const sync = () => {
+        const open = phone.matches && chat.classList.contains('is-open');
+        if (open === shown) return;
+        shown = open;
+        getOverlay()?.classList.toggle('show', open);
+        document.body.classList.toggle('drawer-open', open);
+        fitKeyboard();
+    };
+
+    new MutationObserver(sync).observe(chat, { attributes: true, attributeFilter: ['class'] });
+    phone.addEventListener('change', sync);
+    view?.addEventListener('resize', fitKeyboard);
+    view?.addEventListener('scroll', fitKeyboard);
+    getOverlay()?.addEventListener('click', () => { if (shown) window.ChatModule.close(); });
+    // Ссылка из чата открывает страницу под шторкой — убираем её с экрана.
+    chat.addEventListener('click', (e) => { if (shown && e.target.closest('a[href]')) window.ChatModule.close(); });
+    initSheetSwipe(chat, chat.querySelector('.cma-head'), phone, window.ChatModule.close);
+});
+
+// Закрыть всё, что открыто поверх страницы, — перед сменой страницы (page-nav.js).
+function closePageOverlays() {
+    closeUserMenu();
+    if (confirmModalCleanup) confirmModalCleanup(false);
+    document.getElementById('ticketsModal')?.classList.remove('active');
+    if (window.CookieConsent) window.CookieConsent.closeSettings();
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+}
+
+onPage(function () {
     setupPasswordToggle('password-field', 'show-icon', 'hide-icon');
     setupPasswordToggle('password-field1', 'show-icon1', 'hide-icon1');
-
-    const userImgs = document.querySelectorAll('.user-container');
-    let timeoutId;
-    
-    function showusernavigation() {
-        if (usernavigation && overlay) {
-            usernavigation.classList.remove('hidden');
-            usernavigation.classList.add('show');
-            overlay.classList.add('show');
-        }
-    }
-    
-    function hideusernavigation() {
-        if (usernavigation && overlay) {
-            usernavigation.classList.remove('show');
-            usernavigation.classList.add('hidden');
-            overlay.classList.remove('show');
-        }
-    }
-    
-    function setupEventListeners(element) {
-        element.addEventListener('click', function(event) {
-            clearTimeout(timeoutId);
-            showusernavigation();
-            event.stopPropagation();
-        });
-    }
-    
-    if (usernavigation && overlay) {
-        document.addEventListener('click', function(event) {
-            if (!usernavigation.contains(event.target)) {
-                hideusernavigation();
-            }
-        });
-    
-        usernavigation.addEventListener('click', function(event) {
-            event.stopPropagation();
-        });
-    }
-    
-
-    userImgs.forEach(setupEventListeners);
-    document.addEventListener('click', function(event) {
-        if (!usernavigation.contains(event.target)) {
-            hideusernavigation();
-        }
-    });
-    
-    usernavigation.addEventListener('click', function(event) {
-        event.stopPropagation();
-    });
-    /* end hoveruser panel */
+    if (typeof window.initInfoModal === 'function') window.initInfoModal();
 
     /* ============= report_area =============*/
     var reportRows = document.querySelectorAll('.report_row');
@@ -1405,8 +1538,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (contextMenuReport) {
                 contextMenuReport.style.top = pageY + 'px';
-                contextMenuReport.style.left = pageX + 'px';
                 contextMenuReport.style.display = 'flex';
+                // Не выпускаем меню за правый край экрана.
+                var maxLeft = window.scrollX + document.documentElement.clientWidth - contextMenuReport.offsetWidth - 8;
+                contextMenuReport.style.left = Math.max(8, Math.min(pageX, maxLeft)) + 'px';
             }
         }
     }
@@ -1458,7 +1593,14 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             row.addEventListener('touchmove', function() { clearTimeout(longPressTimer); });
-            row.addEventListener('touchend', function() { clearTimeout(longPressTimer); });
+            row.addEventListener('touchend', function(event) {
+                clearTimeout(longPressTimer);
+                // Без клика вслед за удержанием: он закрыл бы только что открытое меню.
+                if (isLongPress) {
+                    event.preventDefault();
+                    isLongPress = false;
+                }
+            });
             row.addEventListener('touchcancel', function() { clearTimeout(longPressTimer); });
         });
     }
@@ -1482,7 +1624,7 @@ document.addEventListener('DOMContentLoaded', function () {
         handleModal(document.getElementById('add_report_modal'), document.getElementById('link_add_report'));
     }
     if(document.getElementById('SentModal')){
-        handleModal(document.getElementById('SentModal'), document.getElementById('sentVersionButton'));
+        SignModal.bind(document.getElementById('sentVersionButton'));
     }
     if(document.getElementById('change_period_report_modal')){
         handleModal(document.getElementById('change_period_report_modal'), document.getElementById('link_change_report'));
@@ -1568,7 +1710,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (id) {
                     controlForm.action = '/control-version/' + id;
                     addCsrfTokenToForm(controlForm);
-                    controlForm.submit();
+                    Process.submit(controlForm, { scene: 'control', title: 'Проверяем отчёт…', doneTitle: 'Контроль пройден' });
                 }
             } else {
                 event.preventDefault();
@@ -1586,7 +1728,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (id) {
                     agreedForm.action = '/agreed-version/' + id;
                     addCsrfTokenToForm(agreedForm);
-                    agreedForm.submit();
+                    Process.submit(agreedForm, { scene: 'agree', title: 'Согласовываем отчёт…', doneTitle: 'Отчёт согласован' });
                 }
             } else {
                 event.preventDefault();
@@ -1604,7 +1746,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (id) {
                     exportForm.action = '/export-version/' + id;
                     addCsrfTokenToForm(exportForm);
-                    exportForm.submit();
+                    Process.download(exportForm, { scene: 'xlsx', title: 'Собираем таблицу Excel…', doneTitle: 'Файл скачивается' });
                 }
             } else {
                 event.preventDefault();
@@ -1729,7 +1871,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         refreshReportsTable().then(function() { window.scrollTo(0, scrollY); });
                     }
                 } else {
-                    window.location.reload();
+                    PageNav.refresh();
                 }
             }).catch(function(err) {
                 if (submitBtn) submitBtn.disabled = false;
@@ -1749,120 +1891,36 @@ document.addEventListener('DOMContentLoaded', function () {
     })();
 });
 
-document.addEventListener('DOMContentLoaded', function() {
-    const dropArea = document.getElementById("drop-area");
-    const fileInput = document.getElementById("certificate_to_check");
-
-    var send_button = document.getElementById('send_button');
-    var sentForm = document.getElementById('sentForm');
-
-
-    if (document.getElementById('agreedVersionButton') || 
-        document.getElementById('control_versionButton') || 
-        document.getElementById('sentVersionButton') || 
-        document.getElementById('export_versionButton') || 
+onPage(function() {
+    if (document.getElementById('agreedVersionButton') ||
+        document.getElementById('control_versionButton') ||
+        document.getElementById('sentVersionButton') ||
+        document.getElementById('export_versionButton') ||
         document.getElementById('toTicketsBtn')) {
         updateHeaderButtonStyle(false, false, false, false, false);
     }
-    
-    if(dropArea){
-        dropArea.addEventListener("click", function () {
-            fileInput.click();
-        });
-
-
-        fileInput.addEventListener("change", function () {
-            handleFiles(fileInput.files);
-        });
-
-        ["dragenter", "dragover", "dragleave", "drop"].forEach(eventName => {
-            dropArea.addEventListener(eventName, preventDefaults, false);
-        });
-
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-
-        ["dragenter", "dragover"].forEach(eventName => {
-            dropArea.addEventListener(eventName, () => dropArea.classList.add("highlight"), false);
-        });
-        
-        ["dragleave", "drop"].forEach(eventName => {
-            dropArea.addEventListener(eventName, () => dropArea.classList.remove("highlight"), false);
-        });
-
-        dropArea.addEventListener("drop", function (e) {
-            const files = e.dataTransfer.files;
-            fileInput.files = files;
-            handleFiles(files);
-        });
-
-        function handleFiles(files) {
-            if (files.length > 0) {
-                dropArea.querySelector("p").textContent = `Выбран файл: ${files[0].name}`;
-            }
-        }
-
-        send_button.addEventListener('click', function(event) {
-            var reportIdNull = document.getElementById('report-id-null');
-            var reportIdNullValue = reportIdNull ? reportIdNull.value.trim() : '';
-            
-            if (reportIdNullValue !== '') {
-                sentForm.action = '/send-version/' + reportIdNullValue;
-            } else {
-                var activeRow = document.querySelector('.report_row.active-report');
-                if (activeRow !== null) {
-                    var id = activeRow.dataset.versionId;
-                    if (id) {
-                        sentForm.action = '/send-version/' + id;
-                    } else {
-                        event.preventDefault();
-                        alert('Не найден ID версии для отправки!');
-                    }
-                } else {
-                    event.preventDefault();
-                    alert('Выберите отчет перед отправкой!');
-                }
-            }
-        });
-    }
-   
 });
 
-/* change pozition modal */
-document.addEventListener('DOMContentLoaded', (event) => {
-    const headers = document.querySelectorAll(".change-position");
-    headers.forEach(header => {
-        const modal = header.closest('.modal-content');
-
-        let isDragging = false;
-        let startX, startY, initialX, initialY;
-
-        header.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            startX = e.clientX;
-            startY = e.clientY;
-            const rect = modal.getBoundingClientRect();
-            initialX = rect.left;
-            initialY = rect.top;
-            modal.style.position = "absolute";
-            modal.style.margin = 0;
-            document.body.style.userSelect = 'none';
-        });
-        document.addEventListener('mousemove', (e) => {
-            if (isDragging) {
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-                modal.style.left = `${initialX + dx}px`;
-                modal.style.top = `${initialY + dy}px`;
-            }
-        });
-        document.addEventListener('mouseup', () => {
-            isDragging = false;
-            document.body.style.userSelect = 'auto';
-        });
-    });
+/* Окно можно перетащить мышью за заголовок (на телефоне окна не двигаются). */
+document.addEventListener('mousedown', (e) => {
+    const header = e.target.closest('.change-position');
+    const modal = header && header.closest('.modal-content');
+    if (!modal || drawerMedia.matches) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const rect = modal.getBoundingClientRect();
+    modal.style.position = 'absolute';
+    modal.style.margin = 0;
+    document.body.style.userSelect = 'none';
+    const move = (ev) => {
+        modal.style.left = `${rect.left + ev.clientX - startX}px`;
+        modal.style.top = `${rect.top + ev.clientY - startY}px`;
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', () => {
+        document.removeEventListener('mousemove', move);
+        document.body.style.userSelect = '';
+    }, { once: true });
 });
 
 function handleModal(modalId, linkId) {
@@ -1890,21 +1948,11 @@ function handleModal(modalId, linkId) {
     }
 }
 
-if (document.getElementById('link_stats')) {
+onPage(function() {
     handleModal(document.getElementById('load_stats_modal'), document.getElementById('link_stats'));
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const faqLinks = document.querySelectorAll('.faq-link');
-    faqLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.stopPropagation();
-            window.location.href = '/FAQ';
-        });
-    });
 });
 
-(function() {
+onPage(function() {
     const rollers = document.querySelectorAll('.counter-roller');
     if (!rollers.length) return;
     
@@ -1988,12 +2036,12 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const statsRow = document.querySelector('.statistics-row');
     statsRow ? observer.observe(statsRow) : startAnimation();
-})();
+});
 
 // Список отчётов организации: запоминаем сортировку, выбранную (или
 // последнюю открытую) строку и прокрутку; восстанавливаем по кнопке
 // «Вернуться к отчетам».
-document.addEventListener('DOMContentLoaded', function() {
+onPage(function() {
     if (window.location.pathname !== '/reports') return;
     var table = document.getElementById('report-table');
     if (!table) return;
@@ -2005,7 +2053,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (row) lastRowId = row.dataset.id;
     }, true);
 
-    window.addEventListener('pagehide', function() {
+    function save() {
         var sorted = table.querySelector('th[data-sort-direction]');
         var active = table.querySelector('.report_row.active-report');
         ReturnPoint.save(KEY, {
@@ -2013,7 +2061,9 @@ document.addEventListener('DOMContentLoaded', function() {
             sortDir: sorted ? sorted.getAttribute('data-sort-direction') : null,
             rowId: active ? active.dataset.id : lastRowId
         });
-    });
+    }
+    window.addEventListener('pagehide', save);
+    document.addEventListener('page:leave', save);
 
     var state = ReturnPoint.take(KEY);
     if (!state) return;

@@ -1,4 +1,4 @@
-{% import 'macros/svg_icons.html' as icons %}
+{% import 'macros/icons.html' as icons %}
 {% macro blurback() %}
 <div class="blurred-background"></div>
 {% endmacro %}
@@ -451,9 +451,12 @@
 {% endmacro %}
 
 
-{% macro tickets_track(version, tickets_list) %}
+{% macro tickets_track(version, tickets_list, decision_form='') %}
 {#  Квитанции отчёта по времени. Какие строки показывать, решает
-    website/ticket_track.py (track_rows) — те же строки печатаются в PDF. #}
+    website/ticket_track.py (track_rows) — те же строки печатаются в PDF.
+    Сообщение и данные отправителя скрыты, открываются щелчком по событию.
+    decision_form — форма решения проверяющего: стоит в последнем шаге,
+    и этот шаг открыт сразу. #}
 {% set icon_send %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>{% endset %}
 {% set icon_check %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endset %}
 {% set icon_remark %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L2.4 17.6a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/></svg>{% endset %}
@@ -464,37 +467,35 @@
 {% set icon_edit %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>{% endset %}
 {% set icons_by_kind = {'sent': icon_send, 'done': icon_check, 'warning': icon_remark, 'neutral': icon_back,
                         'active': icon_clock, 'rejected': icon_cross, 'cancel': icon_undo, 'change': icon_edit} %}
-<div class="track-wrap">
-    <div class="track-table-scroll">
-        <table class="track-table">
-            <thead>
-                <tr>
-                    <th>Тип действия</th>
-                    <th>Организация</th>
-                    <th>ФИО, телефон, email</th>
-                    <th>Статус</th>
-                    <th>Дата</th>
-                    <th>Сообщения</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in ticket_track_rows(version, tickets_list) %}
-                {% set icon = icons_by_kind[r.kind] %}
-                {% set o = r.org %}
-                {% set date_str = r.date.strftime('%d.%m.%Y %H:%M') if r.date else '' %}
-                <tr class="track-row track-row-{{ r.kind }}">
-                    <td class="track-row-type"><div class="track-row-type-inner"><span class="track-row-icon">{{ icon }}</span>{{ r.type_label }}</div></td>
-                    <td class="track-row-org"><span class="track-org-name"{% if o and o.full_name and o.full_name != r.org_name %} title="{{ o.full_name }}"{% endif %}>{{ r.org_name }}</span>{% if o and o.ynp %}<span class="track-org-codes">УНП {{ o.ynp }}</span>{% endif %}</td>
-                    <td class="track-row-person{% if not r.person %} is-empty{% endif %}">{{ r.person }}</td>
-                    <td><span class="status-badge track-badge {{ r.badge_cls }}">{{ icon }}<span>{{ r.badge_label }}</span></span></td>
-                    <td class="track-row-date{% if not date_str %} is-empty{% endif %}">{{ date_str }}</td>
-                    <td class="track-row-note{% if not r.note %} is-empty{% endif %}">{{ r.note }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
+<ol class="track">
+    {% for r in ticket_track_rows(version, tickets_list) %}
+    {% set o = r.org %}
+    {% set form_here = loop.last and decision_form %}
+    <li class="track-item track-item-{{ r.kind }}">
+        <span class="track-icon" aria-hidden="true">{{ icons_by_kind[r.kind] }}</span>
+        <details class="track-event"{% if form_here %} open{% endif %}>
+            <summary>
+                <span class="track-title">{{ r.type_label }}</span>
+                <span class="status-badge track-badge {{ r.badge_cls }}">{{ r.badge_label }}</span>
+                {% if r.date %}<time class="track-date" datetime="{{ r.date.strftime('%Y-%m-%dT%H:%M') }}">{{ r.date.strftime('%d.%m.%Y %H:%M') }}</time>{% endif %}
+                {{ icons.icon_chevron_down(cls='track-arrow') }}
+            </summary>
+            <div class="track-details">
+                {% if form_here %}
+                {{ decision_form }}
+                {% else %}
+                {% if r.note %}<p class="track-note">{{ r.note }}</p>{% endif %}
+                <p class="track-who">
+                    <span>{{ o.full_name if o and o.full_name else r.org_name }}{% if o and o.ynp %}, УНП {{ o.ynp }}{% endif %}</span>
+                    {% if r.person %}<span class="track-person">{{ r.person }}</span>{% endif %}
+                    {% if r.email %}<a class="track-email" href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}
+                </p>
+                {% endif %}
+            </div>
+        </details>
+    </li>
+    {% endfor %}
+</ol>
 {% endmacro %}
 
 
@@ -547,24 +548,11 @@
         {% endif %}
     {% endfor %}
 {% endif %}
-<section class="review-panel" id="report-info-area">
-    <div class="review-main">
-        <div class="review-card review-card-flush" id="ticket-area">
-            {% if version and (version.sent_time or tickets_list) %}
-                {{ tickets_track(version, tickets_list) }}
-            {% else %}
-                <p class="review-empty">Квитанции появятся после отправки отчёта на проверку.</p>
-            {% endif %}
-        </div>
-
-        {% if can_decide %}
+{% set decision_form %}
+    {% if can_decide %}
         {% set has_draft = ns_draft.text|length > 0 %}
-        <form method="POST" action="{{ url_for('views.review_decision') }}" class="review-card review-composer" data-review-decision>
-            <!-- <h2 class="review-card-title">Решение по отчёту</h2> -->
-            <p class="review-hint">
-                Замечания попадут в квитанцию и на почту организации
-                <span class="review-hint-email">{{ report.user.email if report and report.user else '' }}</span>.
-            </p>
+        <form method="POST" action="{{ url_for('views.review_decision') }}" data-nav-form class="review-composer" data-review-decision>
+            <div class="review-composer-box">
             <textarea name="text" maxlength="399" rows="3" class="message-field__textarea" data-review-text
                       aria-label="Замечания к отчёту"
                       placeholder="Опишите ошибки, если они есть. Например: не заполнено примечание в строке 9010 раздела «Тепло»">{{ ns_draft.text }}</textarea>
@@ -588,12 +576,37 @@
                     </button>
                 </div>
             </div>
+            </div>
+            {% set org_email = report.user.email if report and report.user else '' %}
+            <p class="review-hint">Замечания попадут в квитанцию и на почту организации{% if org_email %} <span class="review-hint-email">{{ org_email }}</span>{% endif %}.</p>
         </form>
-        {% elif decided and current_user and not current_user.is_reader %}
-        <div class="review-card review-composer">
-            <!-- <h2 class="review-card-title">Решение по отчёту</h2> -->
-            <p class="review-hint">Решение по отчёту уже принято. Чтобы изменить его, сначала отмените решение в списке проверки.</p>
+    {% endif %}
+{% endset %}
+<section class="review-panel" id="report-info-area">
+    <div class="review-main">
+        <div class="review-card review-card-flush" id="ticket-area">
+            {% if version and (version.sent_time or tickets_list or can_decide) %}
+                {{ tickets_track(version, tickets_list, decision_form if can_decide else '') }}
+            {% else %}
+                <p class="review-empty">Квитанции появятся после отправки отчёта на проверку.</p>
+            {% endif %}
         </div>
+
+        {% if decided and current_user and not current_user.is_reader %}
+        {% if review_decision_is_recent(version) %}
+        <form method="POST" action="{{ url_for('views.rollbackreport', id=version.report_id) }}" class="review-undo" data-review-undo>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+            <p class="review-hint">Решение принято. Если его нужно изменить, отмените его: отчёт вернётся на рассмотрение.</p>
+            <div class="review-decision-btns">
+                <button type="submit" class="app-btn app-btn--undo">
+                    {{ icons.icon_undo() }}
+                    <span>Отменить решение</span>
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <p class="review-hint">Решение принято больше трёх месяцев назад, отменить его уже нельзя.</p>
+        {% endif %}
         {% endif %}
     </div>
 </section>
@@ -602,27 +615,27 @@
 {% macro left_menu(active_tab) %}
     <nav class = "left_menu">
         <ul class="sticky_status">
-        <li class="{% if active_tab == 'common' %}active_li{% endif %}" onclick="window.location.href='/profile/common'">
+        <li class="{% if active_tab == 'common' %}active_li{% endif %}" data-nav-href="/profile/common">
             {{ icons.icon_user() }}
             <a class="left_menu_text">Личные данные</a>
         </li>
-        <li class="{% if active_tab == 'org' %}active_li{% endif %}" onclick="window.location.href='/profile/organization'">
+        <li class="{% if active_tab == 'org' %}active_li{% endif %}" data-nav-href="/profile/organization">
             {{ icons.icon_building() }}
             <a>Организация</a>
         </li>
-        <li class="{% if active_tab == 'pass' %}active_li{% endif %}" onclick="window.location.href='/profile/password'">
+        <li class="{% if active_tab == 'pass' %}active_li{% endif %}" data-nav-href="/profile/password">
             {{ icons.icon_lock() }}
             <a>Безопасность</a>
         </li>
-        <li class="{% if active_tab == 'session' %}active_li{% endif %}" onclick="window.location.href='/profile/session'">
+        <li class="{% if active_tab == 'session' %}active_li{% endif %}" data-nav-href="/profile/session">
             {{ icons.icon_monitor() }}
             <a>Сессии</a>
         </li>
-        <li class="{% if active_tab == 'danger' %}active_li{% endif %}" onclick="window.location.href='/profile/danger-zone'">
+        <li class="{% if active_tab == 'danger' %}active_li{% endif %}" data-nav-href="/profile/danger-zone">
             {{ icons.icon_alert() }}
             <a>Опасная зона</a>
         </li>
-        <li onclick="window.location.href='/logout'">
+        <li data-logout>
             {{ icons.icon_logout() }}
             <a>Выйти</a>
         </li>

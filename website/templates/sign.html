@@ -8,10 +8,10 @@
         <div class = "log_reg_img">
         </div>
         <div class = "log-reg-form"> 
-            <form action = '/sign' method="POST">
+            <form action = '/sign' method="POST" data-nav-form>
                 <div class = "link_cont">
-                    <a onclick="window.location.href='/login'" style = "margin-right: 19px;">Авторизация</a>
-                    <a onclick="window.location.href='/sign'" class = "active">Регистрация</a>
+                    <a data-nav-href="/login" style = "margin-right: 19px;">Авторизация</a>
+                    <a data-nav-href="/sign" class = "active">Регистрация</a>
                 </div>
                 <div class = "registration_data">
                     <div class="float-label-container">
@@ -76,7 +76,7 @@
                         <span>Зарегистрироваться</span>
                     </button>
                     <div class="under-link">
-                        <a onclick="window.location.href='/login'">Есть аккаунт?</a>
+                        <a data-nav-href="/login">Есть аккаунт?</a>
                     </div>
                 </div>
             </form>

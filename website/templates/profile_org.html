@@ -58,7 +58,7 @@
                 {% if needs_okpo %}
                 <div class="pf-row pf-row-top" id="okpo">
                     <span class="pf-row-label" title="Общегосударственный классификатор предприятий и организаций">ОКПО <span class="required-mark">&#42;</span></span>
-                    <form class="pf-row-control pf-okpo-form" action="{{ url_for('views.profile_org_okpo') }}" method="POST" novalidate>
+                    <form class="pf-row-control pf-okpo-form" action="{{ url_for('views.profile_org_okpo') }}" method="POST" data-nav-form novalidate>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="pf-inline">
                             <div class="pf-okpo-field">
@@ -122,7 +122,7 @@
             <p class="pf-hint">У организации не указан УНП, поэтому обновить её данные из ЕГР нельзя. Обратитесь к администратору.</p>
             {% endif %}
             {% else %}
-            <form action="{{ url_for('views.profile_org_change') }}" method="POST" class="pf-org-pick">
+            <form action="{{ url_for('views.profile_org_change') }}" method="POST" data-nav-form class="pf-org-pick">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="unp" data-egr-unp>
                 <p class="pf-hint">Организация не указана. Найдите её по УНП — данные загрузятся из ЕГР.</p>
@@ -144,7 +144,7 @@
             <h3 class="change-position">Смена организации</h3>
             {{ icons.icon_close(cls='close') }}
         </div>
-        <form action="{{ url_for('views.profile_org_change') }}" method="POST">
+        <form action="{{ url_for('views.profile_org_change') }}" method="POST" data-nav-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="unp" data-egr-unp>
             {{ content.egr_lookup('profile-change') }}
@@ -182,7 +182,7 @@
                             ? 'Обновлено из ЕГР: ' + changed.join(', ')
                             : 'Данные совпадают с ЕГР — изменений нет');
                     } catch (e) {}
-                    window.location.reload();
+                    PageNav.refresh();
                 })
                 .catch(function (err) {
                     refreshBtn.disabled = false;

@@ -188,107 +188,40 @@
   }
 }
 @media (max-width: 768px) {
-  .sf-diagram {
-    padding: 18px 16px;
-  }
-  .sf-track {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .sf-link,
-  .sf-link-start {
-    flex: 0 0 auto;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    width: auto;
-    padding: 6px 0 6px 14px;
-  }
-  .sf-link-line {
-    width: 2px;
-    height: 30px;
-  }
-  .sf-link-line::after {
-    top: auto;
-    right: 50%;
-    bottom: 0;
-    transform: translateX(50%) rotate(135deg);
-  }
-  .sf-link-label {
-    position: static;
-    text-align: left;
-  }
-  .sf-outcomes {
-    margin-left: 14px;
-  }
   .sf-guide-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
-@media (max-width: 900px) {
-  .track-table,
-  .track-table tbody {
-    display: block;
+@media (max-width: 600px) {
+  .track-event summary {
+    flex-wrap: wrap;
+    padding-right: 34px;
+    position: relative;
+  }
+  .track-title {
     width: 100%;
-  }
-  .track-table thead {
-    display: none;
-  }
-  .track-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 12px;
-    row-gap: 4px;
-    padding: 14px;
-  }
-  .track-row + .track-row {
-    border-top: 1px solid #eef2f7;
-  }
-  .track-row td,
-  .track-row:hover td {
-    display: block;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    overflow-wrap: anywhere;
-  }
-  .track-row td.is-empty {
-    display: none;
-  }
-  .track-row td:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .track-row td:nth-child(4) {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    justify-self: end;
-  }
-  .track-row td:nth-child(2),
-  .track-row td:nth-child(3),
-  .track-row td:nth-child(5),
-  .track-row td:nth-child(6) {
-    grid-column: 1 / -1;
-    padding-left: 38px;
-  }
-  .track-row td:nth-child(3),
-  .track-row td:nth-child(5) {
-    font-size: 12.5px;
-    color: #6b7280;
-  }
-  .track-row-type {
-    white-space: normal;
   }
   .status-badge.track-badge {
     white-space: normal;
   }
+  .track-date {
+    margin-left: 0;
+  }
+  .track-arrow {
+    position: absolute;
+    top: 14px;
+    right: 8px;
+  }
+}
+@media (max-width: 900px) {
   .tickets-modal-body {
     max-height: calc(100vh - 150px);
+  }
+}
+@media (max-width: 1200px) {
+  .review-modal-header {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 1100px) {
@@ -305,7 +238,11 @@
     padding: 16px;
   }
   .review-card-flush {
-    padding: 0;
+    padding: 8px;
+  }
+  .review-undo {
+    flex-direction: column;
+    align-items: stretch;
   }
   .review-composer-foot {
     flex-wrap: wrap;
@@ -318,21 +255,16 @@
   }
   .review-decision-btns .app-btn {
     width: 100%;
+    height: 42px;
     padding: 0 12px;
   }
   .review-decision-btns [data-review-main] {
     order: -1;
     min-width: 0;
   }
-  .review-composer {
-    padding: 22px 0 0;
-  }
   .review-modal-header {
     flex-wrap: wrap;
     padding-right: 48px;
-  }
-  .review-modal-meta {
-    gap: 6px;
   }
   .review-modal-meta > div {
     flex: 1 1 0;
@@ -613,5 +545,1341 @@
     height: 32px;
     padding: 0 12px 0 8px;
     font-size: 13px;
+  }
+}
+
+/* ============================================
+   ТЕЛЕФОН: шапка, меню-шторка и чат — как в enPlans
+   ============================================ */
+@media (max-width: 768px) {
+  .fixed-header {
+    padding: 0 16px;
+  }
+
+  .name_app {
+    gap: 10px;
+    padding-left: 0;
+  }
+
+  .name_app img {
+    width: 32px;
+  }
+
+  .header-left nav ul li.name_app a {
+    display: inline;
+    font-size: 15px;
+  }
+
+  .fixed-header .user-container {
+    gap: 6px;
+    min-height: 40px;
+    padding: 2px 6px 2px 4px;
+    border: 1px solid #e5e9ef;
+    background: #ffffff;
+    box-shadow: none;
+    box-sizing: border-box;
+  }
+
+  .fixed-header .user-container:hover {
+    transform: none;
+  }
+
+  .overlay.show {
+    z-index: 1100;
+    background-color: rgba(15, 23, 42, 0.45);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  body.drawer-open {
+    overflow: hidden;
+  }
+
+  /* Меню — шторка снизу: разделы плитками, до них достаёт большой палец. */
+  body > .user-navigation {
+    inset: auto 0 0;
+    z-index: 1101 !important;
+    max-width: 560px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+    gap: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
+    opacity: 1;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.32s;
+  }
+
+  body > .user-navigation.show {
+    top: auto;
+    visibility: visible;
+    transform: none;
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+  }
+
+  body > .user-navigation:focus {
+    outline: none;
+  }
+
+  /* За эту ручку и заголовок шторку можно стянуть вниз (base.js). */
+  body > .user-navigation::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 4px;
+    background: #d3dae0;
+  }
+
+  body > .user-navigation.is-dragging {
+    transition: none;
+  }
+
+  body > .user-navigation .user-nav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex: none;
+    padding: 26px 20px 8px;
+    touch-action: none;
+  }
+
+  .user-nav-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  body > .user-navigation .user-nav-close {
+    flex: none;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #e5e9ef;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #111827;
+  }
+
+  body > .user-navigation .user-nav-close svg {
+    color: inherit;
+  }
+
+  body > .user-navigation button:focus-visible {
+    outline: 2px solid var(--blue-back);
+    outline-offset: 2px;
+  }
+
+  body > .user-navigation .nav-menu-list {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Плитки разделов. */
+  body > .user-navigation .nav-menu-list > button {
+    grid-column: span 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 80px;
+    padding: 10px 4px;
+    border: 1px solid #e5e9ef;
+    border-radius: 14px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  body > .user-navigation .nav-menu-list > button::before {
+    content: none;
+  }
+
+  body > .user-navigation .nav-menu-list > button > svg {
+    width: 24px;
+    height: 24px;
+    color: var(--blue-back);
+    transform: none;
+  }
+
+  body > .user-navigation .nav-menu-list > button[aria-current]:not(.account-info) {
+    border-color: #b9dcf3;
+    background: #e8f4fc;
+    color: var(--blue-back);
+    font-weight: 600;
+  }
+
+  /* Без входа разделов четыре — два ряда по два. */
+  body > .user-navigation .nav-menu-list:not(:has(.account-info)) > button {
+    grid-column: span 3;
+  }
+
+  /* Профиль открывается карточкой сверху. */
+  body > .user-navigation .nav-menu-list > .nav-profile,
+  body > .user-navigation .nav-menu-list > hr {
+    display: none;
+  }
+
+  body > .user-navigation .nav-menu-list > .nav-admin {
+    order: 1;
+    grid-column: span 3;
+    min-height: 48px;
+    flex-direction: row;
+  }
+
+  body > .user-navigation .nav-menu-list > hr:last-of-type {
+    display: block;
+    order: 2;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 4px 0 0;
+  }
+
+  /* Строки во всю ширину: профиль, режим и вход/выход. */
+  body > .user-navigation .nav-menu-list > button:is(.account-info, .newyear-toggle, .nav-logout, .nav-login) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 12px;
+    border: 0;
+    border-radius: 12px;
+    font-size: 15px;
+    text-align: left;
+  }
+
+  body > .user-navigation .nav-menu-list > .newyear-toggle {
+    order: 3;
+  }
+
+  body > .user-navigation .nav-menu-list > button:is(.nav-logout, .nav-login) {
+    order: 4;
+  }
+
+  body > .user-navigation .nav-menu-list > button:is(.newyear-toggle, .nav-logout, .nav-login) > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  body > .user-navigation .nav-menu-list > .nav-logout > svg {
+    color: #dc2626;
+  }
+
+  body > .user-navigation .nav-menu-list > .nav-login {
+    justify-content: center;
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    color: #ffffff;
+  }
+
+  body > .user-navigation .nav-menu-list > .nav-login > svg {
+    color: #ffffff;
+  }
+
+  body > .user-navigation .nav-menu-list > .account-info {
+    display: flex;
+    background: #f4f7fa;
+  }
+
+  .account-info-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--blue-back);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .account-info-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .account-info-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .account-info-org {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #64748b;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  body > .user-navigation,
+  body > .user-navigation.show {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Виртуальный помощник (common_models.assistant) на телефоне — шторка снизу,
+     как меню. Подложку, свайп и место под клавиатуру даёт base.js
+     (initChatSheet). !important — против inset: 0 !important в assistant.css. */
+  #cmAssistant {
+    inset: auto 0 var(--cma-keyboard, 0px) 0 !important;
+    height: min(90dvh, var(--cma-room, 100dvh));
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
+    z-index: 1200;
+    font-size: 15px;
+    opacity: 1;
+    transform: translateY(100%);
+    transition: transform 0.2s ease-in;
+  }
+
+  #cmAssistant.is-open {
+    transform: none;
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: chatSheetIn 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  #cmAssistant.is-dragging {
+    transition: none;
+    animation: none;
+  }
+
+  body:has(.cma.is-open.is-expanded) .fixed-header {
+    visibility: visible;
+  }
+
+  #cmAssistant :is(.cma-head, .cma-info-head) {
+    position: relative;
+    padding: 24px 10px 10px 20px;
+    border-bottom: 1px solid var(--cma-border);
+    background: var(--cma-surface);
+    color: var(--cma-text);
+  }
+
+  #cmAssistant .cma-head {
+    touch-action: none;
+  }
+
+  #cmAssistant .cma-head::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 4px;
+    background: #d3dae0;
+  }
+
+  #cmAssistant .cma-status {
+    color: var(--cma-muted);
+    opacity: 1;
+  }
+
+  #cmAssistant .cma-icon-btn {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+
+  #cmAssistant .cma-icon-btn:hover {
+    background: #f1f5f9;
+  }
+
+  #cmAssistant .cma-icon-btn:focus-visible {
+    outline-color: var(--cma-accent);
+  }
+
+  /* «Назад» — стрелкой в шапке: в новом чате к темам, иначе к списку чатов. */
+  #cmAssistant .cma-head:has(> [data-cma-tolist]:not([hidden])),
+  #cmAssistant .cma-info-head {
+    padding-left: 8px;
+  }
+
+  #cmAssistant:has([data-cma-page="chat"]:not([hidden]) > .cma-back:not([hidden])) .cma-head {
+    padding-left: 60px;
+  }
+
+  #cmAssistant:has([data-cma-page="chat"]:not([hidden]) > .cma-back:not([hidden])) [data-cma-tolist] {
+    display: none;
+  }
+
+  #cmAssistant .cma-back:not([hidden]) {
+    position: absolute;
+    top: 25px;
+    left: 8px;
+    z-index: 1;
+    justify-content: center;
+    gap: 0;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
+    color: var(--cma-text);
+    font-size: 0;
+  }
+
+  #cmAssistant .cma-back svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #cmAssistant .cma-body {
+    background: var(--cma-surface);
+    overscroll-behavior: contain;
+  }
+
+  #cmAssistant .cma-bubble {
+    padding: 11px 14px;
+    border-radius: 18px;
+  }
+
+  #cmAssistant .cma-msg--bot:not(.cma-msg--notice) .cma-bubble {
+    border-color: transparent;
+    border-bottom-left-radius: 6px;
+    background: #f3f6fa;
+  }
+
+  #cmAssistant .cma-msg--user .cma-bubble {
+    border-color: var(--cma-accent);
+    border-bottom-right-radius: 6px;
+    background: var(--cma-accent);
+    color: var(--cma-on-accent);
+  }
+
+  #cmAssistant .cma-msg--user :is(.cma-bubble a, .cma-bubble strong) {
+    color: inherit;
+  }
+
+  #cmAssistant .cma-msg--user .cma-time {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  #cmAssistant .cma-help-link:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--cma-bubble-user);
+  }
+
+  #cmAssistant .cma-topic {
+    min-height: 48px;
+    border-radius: 14px;
+  }
+
+  #cmAssistant .cma-foot {
+    border-top: 0;
+  }
+
+  /* 16px — иначе iPhone приближает страницу при нажатии на поле. */
+  #cmAssistant .cma-input {
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 22px;
+    background: var(--cma-surface-alt);
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  #cmAssistant .cma-send {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  @keyframes chatSheetIn {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #cmAssistant,
+    #cmAssistant.is-open {
+      transition: none;
+      animation: none;
+    }
+  }
+}
+
+/* Кнопка чата и её подсказка — под любым открытым окном. */
+button.cma-launcher,
+.cma-peek.cma-peek {
+  z-index: 990;
+}
+
+/* На телефоне круглой кнопки чата нет — она закрывала поля и таблицы. Чат
+   открывается из меню; пузырь с новым ответом остаётся на месте кнопки. */
+@media (max-width: 768px) {
+  button.cma-launcher {
+    display: none;
+  }
+
+  .cma-peek.cma-peek {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cma-peek .cma-peek-body::after {
+    content: none;
+  }
+}
+
+/* ============================================
+   ТЕЛЕФОН: страницы, формы, списки и окна — как в enPlans
+   ============================================ */
+@media (max-width: 768px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* 16px — иначе iPhone приближает страницу при нажатии на поле. */
+  input:not([type="checkbox"], [type="radio"], [readonly]),
+  textarea,
+  select,
+  .float-label-container .float-input,
+  .activation_code_input,
+  .phone-row .phone-digits-input,
+  .faq-search-input,
+  .af-input {
+    font-size: 16px !important;
+  }
+
+  /* ---- Главная ---- */
+  .hellow_row {
+    min-height: 0;
+    align-items: stretch;
+    padding: 104px 20px 48px;
+  }
+
+  .hellow_row_left {
+    max-width: none;
+    padding-bottom: 0;
+  }
+
+  .hellow_row_name,
+  .hellow_row_dop_name {
+    text-transform: none;
+    text-wrap: pretty;
+  }
+
+  .hellow_row_name {
+    font-size: 23px;
+    line-height: 1.25;
+  }
+
+  .hellow_row_dop_name {
+    margin-top: 12px;
+    padding-bottom: 28px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .hellow_buttonarea {
+    gap: 10px;
+  }
+
+  .hellow_buttonarea button {
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  .hellow_buttonarea .invisible-btn {
+    border: 1px solid #c9dcec;
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .news-row {
+    margin: 32px 0 40px;
+    padding: 0 20px;
+  }
+
+  .news-row-left {
+    background: none;
+  }
+
+  .item_news {
+    align-items: flex-start;
+  }
+
+  .news_name {
+    padding-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .item_news .title-news {
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 20px;
+    text-align: left;
+  }
+
+  .item_news .text-news {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  /* ---- Подвал: две колонки вместо одной длинной ---- */
+  .footer {
+    padding: 28px 0 24px;
+  }
+
+  .footer-col {
+    width: 50%;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+  }
+
+  .footer-col:nth-child(n + 3) {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .footer-row + .footer-row {
+    margin-top: 16px !important;
+  }
+
+  .footer-row + .footer-row .footer-col {
+    width: 100%;
+    margin: 0;
+  }
+
+  .footer-col h4 {
+    margin-bottom: 24px;
+    font-size: 16px;
+  }
+
+  .footer-col ul li:not(:last-child) {
+    margin-bottom: 14px;
+  }
+
+  .footer-col ul li a {
+    font-size: 15px;
+  }
+
+  /* ---- Вход и регистрация: поля с рамкой, крупные кнопки ---- */
+  .log-reg-form {
+    padding: 20px 16px;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .link_cont {
+    margin: 4px 0 20px;
+    text-transform: none;
+  }
+
+  .link_cont a {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .link_cont a:hover {
+    transform: none;
+  }
+
+  .log-reg-form .float-label-container {
+    margin-bottom: 12px;
+  }
+
+  .log-reg-form .float-label-container .float-input {
+    height: 52px;
+    padding: 20px 44px 6px 14px;
+    border: 1px solid #cfd8e3;
+    border-radius: 12px;
+    background-color: #ffffff;
+  }
+
+  .log-reg-form .float-label-container .float-input:focus {
+    border-color: var(--blue-back);
+    box-shadow: 0 0 0 3px rgba(0, 115, 192, 0.14);
+  }
+
+  .log-reg-form .float-label {
+    left: 15px;
+    top: 26px;
+    font-size: 15px;
+    color: #4b5563;
+  }
+
+  .log-reg-form .float-label-container .float-input:focus ~ .float-label,
+  .log-reg-form .float-label-container .float-input:not(:placeholder-shown) ~ .float-label,
+  .log-reg-form .float-label-container .float-input:-webkit-autofill ~ .float-label {
+    top: 14px;
+    font-size: 11.5px;
+  }
+
+  .log-reg-form .float-label-container :is(.show-icon, .hide-icon, .show-icon1, .hide-icon1, .clear-btn) {
+    top: 26px;
+  }
+
+  .reg-phone-field .phone-row {
+    gap: 8px;
+  }
+
+  .reg-phone-field .phone-code-trigger,
+  .reg-phone-field .phone-digits-input {
+    height: 52px;
+    border: 1px solid #cfd8e3;
+    border-radius: 12px;
+    background: #ffffff;
+    box-sizing: border-box;
+  }
+
+  .reg-phone-field .phone-row.invalid .phone-digits-input {
+    border-color: #f44336;
+  }
+
+  .log-reg-form .submit_button {
+    height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .log-reg-form .submit_button.login-submit {
+    margin-top: 8px;
+  }
+
+  .log-reg-form .forgot_cont a {
+    margin: 0;
+    padding: 14px 0 6px;
+    font-size: 14px;
+  }
+
+  .activation_code_container {
+    gap: 8px;
+  }
+
+  .activation_code_input {
+    width: 46px;
+    height: 54px;
+    border: 1px solid #cfd8e3;
+    border-radius: 12px;
+    background: #ffffff;
+    font-size: 22px !important;
+    font-weight: 600;
+  }
+
+  .activation_code_input:focus {
+    border-color: var(--blue-back);
+    box-shadow: 0 0 0 3px rgba(0, 115, 192, 0.14);
+  }
+
+  /* ---- Личный кабинет ---- */
+  .account_cont {
+    margin-top: 68px;
+    padding: 0 16px;
+  }
+
+  .account_cont .privetstvie_cont {
+    box-sizing: border-box;
+    height: 112px;
+    border-radius: 16px;
+    background-size: cover;
+    font-size: 20px;
+  }
+
+  .account_functions {
+    gap: 20px;
+    margin: 16px 0 32px;
+  }
+
+  .account_cont .account_functions .account_links {
+    padding: 0;
+  }
+
+  .account_buttons,
+  .account_buttons:hover {
+    min-height: 60px;
+    padding: 12px 16px;
+    border: 1px solid #e5e9ef;
+    border-radius: 14px;
+    box-shadow: none;
+    transform: none;
+    font-size: 15px;
+  }
+
+  .account_buttons .first_path {
+    gap: 14px;
+  }
+
+  .account_buttons .first_path img {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Главное действие — первым и во всю ширину. */
+  .acc-btn-otherbtn {
+    order: -1;
+    width: 100%;
+    max-width: none;
+    height: 52px;
+    margin: 0;
+    border-radius: 14px !important;
+    gap: 10px;
+  }
+
+  .account_cont .account_functions .account_messages {
+    max-width: none;
+    border: 1px solid #e5e9ef;
+    border-radius: 14px;
+    box-shadow: none;
+  }
+
+  /* Название раздела уже стоит в строке пути, подсказка над панелью
+     перекрывала поля и кнопки. */
+  .left_menu .sticky_status li.active_li a {
+    display: none;
+  }
+
+  .left_menu {
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  /* ---- Панель кнопок: каждая группа — одна строка, лишнее листается вбок ---- */
+  .report-area_page .content-pod-menu {
+    padding: 0 0 0 16px;
+  }
+
+  .report-area_page .report-area-menu,
+  .report-area_page .report-area_podmenu,
+  .report-area_page .content-pod-menu > nav {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .report-area_page .content-pod-menu .functions_menu {
+    flex-wrap: nowrap;
+    padding-right: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .report-area_page .content-pod-menu .functions_menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .report-area_page .content-pod-menu .functions_menu > li,
+  .report-area_page .content-pod-menu .functions_menu > li:hover {
+    flex: 0 0 auto;
+    padding: 0 11px;
+  }
+
+  .report-area_page .content-pod-menu .functions_menu > li[data-report-section] {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .report-area_page .content-pod-menu > nav > ul > section {
+    gap: 6px;
+  }
+
+  /* Строка выбрана — кнопки остаются под рукой при прокрутке списка. */
+  .report-area_page:has(.active-report) .report-area-menu {
+    position: sticky;
+    top: 58px;
+    z-index: 20;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e9ef;
+  }
+
+  .report-area_page .rotation-fromareas_info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  /* ---- Список отчётов: карточки вместо широкой таблицы ---- */
+  #report-table {
+    height: auto;
+  }
+
+  #report-table,
+  #report-table > tbody {
+    width: 100%;
+    background: none;
+  }
+
+  #report-table > thead {
+    display: none;
+  }
+
+  #report-table > tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 16px 8px;
+    box-sizing: border-box;
+  }
+
+  #report-table > tbody > tr.report_row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px 10px;
+    position: relative;
+    padding: 14px;
+    border: 1px solid #e5e9ef;
+    border-radius: 14px;
+    background: #ffffff;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #report-table > tbody > tr.active-report {
+    border-color: var(--blue-back);
+  }
+
+  #report-table > tbody > tr.report_row > td {
+    grid-column: span 2;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    font-size: 14px;
+  }
+
+  #report-table > tbody > tr > td input[type="text"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    font-size: 14px !important;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  #report-table > tbody > tr > td::before {
+    display: block;
+    margin-bottom: 3px;
+    color: #64748b;
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  /* Полное название переносится на строки — поле ввода так не умеет. */
+  #report-table > tbody > tr > td[data-full] {
+    grid-column: 1 / -1;
+    order: -2;
+    white-space: normal;
+  }
+
+  #report-table > tbody > tr > td[data-full]::before {
+    content: attr(data-full);
+    margin: 0;
+    color: #111827;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  #report-table > tbody > tr > td[data-full] > input {
+    display: none !important;
+  }
+
+  #report-table > tbody > tr > td:empty,
+  #report-table > tbody > tr.report_row > td:last-child {
+    display: none;
+  }
+
+  #report-table .report_row > td:nth-child(1) {
+    display: none;
+  }
+
+  #report-table .report_row > td:nth-child(2) {
+    grid-column: 1 / -1;
+    order: 9;
+    overflow: visible;
+  }
+
+  #report-table .open-report-btn,
+  #report-table .open-report-btn:hover {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #c9dcec;
+    background: #f2f8fd;
+    color: var(--blue-back);
+    box-shadow: none;
+    transform: none;
+    font-size: 14px;
+  }
+
+  #report-table .report_row > td:has(> .status-badge) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  #report-table .status-badge {
+    font-size: 13px;
+  }
+
+  #report-table .report_row > td:nth-child(5)::before {
+    content: "ОКПО";
+  }
+
+  .report-area_page #report-table .report_row > td:is(:nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8)) {
+    grid-column: span 3;
+  }
+
+  .report-area_page #report-table .report_row > td:is(:nth-child(5), :nth-child(8)) {
+    order: 1;
+  }
+
+  .report-area_page #report-table .report_row > td:nth-child(6)::before {
+    content: "Год";
+  }
+
+  .report-area_page #report-table .report_row > td:nth-child(7)::before {
+    content: "Квартал";
+  }
+
+  .report-area_page #report-table .report_row > td:nth-child(8)::before {
+    content: "Создан";
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(5),
+  .audit-area_page #report-table .report_row > td:nth-child(6) {
+    grid-column: span 3;
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(6)::before {
+    content: "УНП";
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(11) {
+    display: block;
+  }
+
+  /* Название области длинное — ему отдельная строка под датой. */
+  .audit-area_page #report-table .report_row > td:nth-child(9) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(11)::before {
+    content: "Поступил";
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(7)::before {
+    content: "Год";
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(8)::before {
+    content: "Квартал";
+  }
+
+  .audit-area_page #report-table .report_row > td:nth-child(9)::before {
+    content: "Регион";
+  }
+
+  /* Есть квитанция — точка в углу карточки. */
+  #report-table .report_row > td.report-ticket-cell:has(.report-ticket-dot) {
+    display: block;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: auto;
+    overflow: visible;
+  }
+
+  /* Загрузка списка проверяющего: строки той же формы, что и карточки. */
+  .report-skeleton {
+    padding: 4px 16px;
+    overflow: hidden;
+  }
+
+  /* ---- «Помощь» ---- */
+  .faq_page {
+    margin-top: 62px;
+  }
+
+  .faq_page .rotation-fromareas_info {
+    margin: 8px 16px 12px;
+  }
+
+  .app-btn.faq-mobile-menu-toggle {
+    display: flex;
+    justify-content: space-between;
+    width: auto;
+    height: 48px;
+    margin: 0 16px 10px;
+    padding: 0 16px;
+    border: 1px solid #c9dcec;
+    border-radius: 14px;
+    background: #f2f8fd;
+    box-shadow: none;
+    color: var(--blue-back);
+    font-size: 15px;
+  }
+
+  .faq-mobile-menu-toggle::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0 0;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .faq-mobile-menu-toggle[aria-expanded="true"]::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+
+  .faq-search-container {
+    padding: 0 16px;
+    margin-bottom: 12px;
+  }
+
+  .faq-search-input {
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 14px;
+    box-sizing: border-box;
+  }
+
+  .left_menu_faq {
+    margin: 0 16px;
+    padding: 0;
+    border-radius: 14px;
+    background: #f7f9fc;
+  }
+
+  .left_menu_faq.mobile-open {
+    max-height: 60vh;
+    margin-bottom: 12px;
+    border: 1px solid #e5e9ef;
+  }
+
+  .left_menu_faq .sticky_status_faq {
+    width: 100%;
+    padding: 6px 0;
+  }
+
+  .left_menu_faq li {
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .left_menu_faq .content li a {
+    padding-left: 0;
+  }
+
+  /* ---- Окна: шторкой у нижнего края, как меню и чат ---- */
+  .modal {
+    z-index: 1050;
+  }
+
+  .modal .q-cell .q-months {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .modal-header .close {
+    background: #ffffff;
+    border-color: #e5e9ef;
+    color: #111827;
+  }
+
+  .review-modal-header {
+    padding-right: 0;
+  }
+
+  .review-modal-meta > .review-modal-meta-org {
+    margin-right: 48px;
+  }
+
+  .review-modal-meta > div:not(.review-modal-meta-org) {
+    flex: 1 1 40%;
+  }
+
+  .modal:not(#system-info-modal, :has(> .review-modal)) {
+    align-items: flex-end;
+  }
+
+  .modal:not(#system-info-modal) > .modal-content:not(.review-modal) {
+    width: 100% !important;
+    max-width: 560px;
+    min-width: 0;
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    opacity: 1;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .modal.active:not(#system-info-modal) > .modal-content:not(.review-modal) {
+    transform: none;
+  }
+
+  .modal-header {
+    align-items: center;
+    min-height: 32px;
+    margin-bottom: 16px;
+    padding-right: 48px;
+  }
+
+  .modal-header .change-position {
+    font-size: 18px;
+    text-align: left;
+    cursor: default;
+  }
+
+  .modal-content > .modal-header .close {
+    top: 18px;
+    right: 16px;
+    margin: 0;
+  }
+
+  .modal .modal_table,
+  .modal .modal_table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .modal .modal_table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .modal .modal_table tr td {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .modal .modal_table input:not([type="hidden"]) {
+    width: 100% !important;
+    height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 12px;
+    box-sizing: border-box;
+    font-size: 16px !important;
+    text-align: left !important;
+  }
+
+  .modal .modal_table input[readonly] {
+    background: #f4f7fa;
+  }
+
+  .modal .model_but_area {
+    gap: 10px;
+  }
+
+  .modal .model_but_area.right .app-btn,
+  .modal .model_but_area:not(.between) .app-btn {
+    width: 100%;
+  }
+
+  .modal .model_but_area .app-btn,
+  .modal .confirm-modal-actions .app-btn,
+  .modal .add-step-btn {
+    min-height: 46px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .modal .model_but_area.between .app-btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .modal:not(#system-info-modal) > .modal-content:not(.review-modal) {
+    transition: none;
+  }
+}
+
+/* Проверяющий: период, статусы и фильтры занимают почти полэкрана —
+   уходят вместе со страницей, а не закрывают список. */
+@media (max-width: 768px) {
+  .sticky_menu:has(.menu_audit) {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Меню строки: под ним карточка с текстом, просвечивать он не должен. */
+  .white-panel {
+    background: #fff;
+    border-color: #e2e8f0;
+  }
+
+  /* «Помощь», заполнение отчёта: три столбца на телефон не помещаются —
+     каждая графа отдельным блоком. */
+  [data-slug="report-filling"] .modern-faq-table,
+  [data-slug="report-filling"] .modern-faq-table tbody,
+  [data-slug="report-filling"] .modern-faq-table tr,
+  [data-slug="report-filling"] .modern-faq-table td {
+    display: block;
+    width: auto;
+  }
+
+  [data-slug="report-filling"] .modern-faq-table thead {
+    display: none;
+  }
+
+  [data-slug="report-filling"] .modern-faq-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  [data-slug="report-filling"] .modern-faq-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  [data-slug="report-filling"] .modern-faq-table td {
+    padding: 3px 0;
+    border: 0;
   }
 }

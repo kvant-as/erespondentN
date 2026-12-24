@@ -128,10 +128,10 @@ window.CookieConsent = (function () {
         }
     }
 
-    return { init, allows, openSettings, writeCookie, readCookie };
+    return { init, allows, openSettings, closeSettings, writeCookie, readCookie };
 })();
 
-window.initCookieBanner = function() {
+window.initInfoModal = function() {
     const COOKIE_DAYS = 365;
 
     // Одно информационное окно на пользователя. Бампните версию в имени куки
@@ -234,12 +234,9 @@ window.initCookieBanner = function() {
         }
     }
 
-    CookieConsent.init();
     initInfoModal();
 };
 
 document.addEventListener('DOMContentLoaded', function() {
-    if (typeof window.initCookieBanner === 'function') {
-        window.initCookieBanner();
-    }
+    CookieConsent.init();
 });

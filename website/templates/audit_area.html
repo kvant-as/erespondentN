@@ -266,9 +266,9 @@
                                 </span>
                                 <div class="resizer"></div>
                             </th>
-                            <th class="resizable" data-sort-col="region" style="white-space: nowrap; min-width: 140px;">
+                            <th class="resizable" data-sort-col="unp" style="white-space: nowrap; min-width: 140px;">
                                 <span class="sort-label">
-                                    Регион
+                                    УНП
                                     <span class="sort-icon-header">
                                         {{ icons.icon_sort() }}
                                     </span>
@@ -293,9 +293,9 @@
                                 </span>
                                 <div class="resizer"></div>
                             </th>
-                            <th class="resizable" data-sort-col="time" style="white-space: nowrap; min-width: 140px;">
+                            <th class="resizable" data-sort-col="region" style="white-space: nowrap; min-width: 140px;">
                                 <span class="sort-label">
-                                    Дата поступления
+                                    Регион
                                     <span class="sort-icon-header">
                                         {{ icons.icon_sort() }}
                                     </span>
@@ -311,7 +311,14 @@
                                 </span>
                                 <div class="resizer"></div>
                             </th>
-                            <th rowspan="2"></th>
+                            <th class="resizable" data-sort-col="time" style="white-space: nowrap; min-width: 200px;">
+                                <span class="sort-label">
+                                    Дата поступления
+                                    <span class="sort-icon-header">
+                                        {{ icons.icon_sort() }}
+                                    </span>
+                                </span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody id="reports-tbody">
@@ -410,7 +417,7 @@
                 type="button"
                 class="invisible-btn" 
                 style = "font-size: 13px;"
-                onclick="location.href='/audit-area/all_reports?year=&quarter=&region=all'">
+                data-nav-href="/audit-area/all_reports?year=&quarter=&region=all">
                 Все периоды
             </button>
         </div>
@@ -483,6 +490,7 @@
             </div>
 
             <div id="export-progress" class="export-progress" hidden>
+                <div class="export-progress-scene"></div>
                 <div class="export-progress-head">
                     <span class="export-progress-status">Запуск экспорта...</span>
                     <span class="export-progress-percent">0%</span>

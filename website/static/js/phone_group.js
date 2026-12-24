@@ -1,3 +1,4 @@
+(function () {
 // Ввод номеров телефона с кодом оператора или города — тот же компонент, что в enPlans (static/js/base.js, PhoneGroupInput).
 class PhoneGroupInput {
     static CODES = [
@@ -301,3 +302,4 @@ class PhoneGroupInput {
 }
 
 window.PhoneGroupInput = PhoneGroupInput;
+})();

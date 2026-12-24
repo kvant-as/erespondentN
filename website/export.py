@@ -119,7 +119,7 @@ def create_archive_async(export_format, task_id, user_id, region_value, year_fil
 def generate_excel_report(version_id):
     from .report import ordered_section_rows
 
-    current_report = Report.query.filter_by(id=version_id).first()
+    current_report = Report.query.join(Version_report).filter(Version_report.id == version_id).first()
 
     sections1 = ordered_section_rows(version_id, 1)
     sections2 = ordered_section_rows(version_id, 2)

@@ -1,44 +1,88 @@
-/* Новогодний режим: падающие снежинки поверх страницы.
- * Выключен по умолчанию; выбор пользователя хранится в localStorage
+/* Новогодний режим ErespondentN: редкие крупные кристаллы, которые медленно
+ * сносит ветром, и сугроб на подвале. Снег идёт ПОД содержимым и бледнеет к
+ * середине экрана, поэтому таблицы, формы и текст он не закрывает.
+ * В enPlans снег другой — мелкие точки и звёздочки по всему экрану.
+ * Включён, пока пользователь его не выключит; выбор хранится в localStorage
  * ('erespondent-newyear' = 'on' | 'off'), переключатель — [data-newyear-toggle]
- * в меню пользователя (#user-navigation) и в админке. Копия
- * static/js/snow.js из enPlans. */
+ * в меню пользователя (#user-navigation) и в админке. Стили canvas — inline:
+ * скрипт подключается и в админке (eres-admin), где base.css сайта нет. */
 (function () {
   'use strict';
 
   var KEY = 'erespondent-newyear';
-  var canvas = null, ctx = null, flakes = [], raf = 0, last = 0;
+  var SPRITE = 128;
+  var WIND = 9;
+  var canvas = null, ctx = null, flakes = [], sprites = [], raf = 0, last = 0;
   var w = 0, h = 0, dpr = 1;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function isOn() {
-    // По умолчанию выключен — включается только явным выбором пользователя.
-    try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
+    try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; }
   }
 
   function rand(a, b) { return a + Math.random() * (b - a); }
 
+  // Три рисунка кристалла: [доля луча, длина веточек] и кольцо в центре.
+  var SHAPES = [
+    { twigs: [[0.45, 0.26], [0.7, 0.18]], ring: 0.2 },
+    { twigs: [[0.32, 0.18], [0.54, 0.26], [0.76, 0.16]], ring: 0 },
+    { twigs: [[0.62, 0.3]], ring: 0.36 }
+  ];
+
+  function makeSprite(shape) {
+    var c = document.createElement('canvas');
+    c.width = c.height = SPRITE;
+    var g = c.getContext('2d'), r = SPRITE / 2 - 6;
+    g.translate(SPRITE / 2, SPRITE / 2);
+    g.strokeStyle = '#4f9fd4';
+    g.lineWidth = 4;
+    g.lineCap = g.lineJoin = 'round';
+    g.beginPath();
+    for (var i = 0; i < 6; i++) {
+      g.moveTo(0, 0);
+      g.lineTo(0, -r);
+      shape.twigs.forEach(function (t) {
+        var y = -r * t[0], d = r * t[1];
+        g.moveTo(-d * 0.87, y - d * 0.5);
+        g.lineTo(0, y);
+        g.lineTo(d * 0.87, y - d * 0.5);
+      });
+      if (shape.ring) {
+        g.moveTo(0, -r * shape.ring);
+        g.lineTo(r * shape.ring * 0.87, -r * shape.ring * 0.5);
+      }
+      g.rotate(Math.PI / 3);
+    }
+    g.stroke();
+    return c;
+  }
+
   function makeFlake(anywhere) {
-    // ~25% — шестилучевые «звёздочки», остальное — мягкие точки.
-    var star = Math.random() < 0.25;
-    var r = star ? rand(4, 8) : rand(1, 2.6);
+    var size = rand(14, 38);
     return {
-      x: rand(0, w),
-      y: anywhere ? rand(0, h) : rand(-40, -10),
-      r: r,
-      star: star,
-      vy: rand(18, 42) * (star ? 0.9 : 1) * (0.6 + r / 8),
-      sway: rand(8, 26),
+      x: rand(-w * 0.15, w),
+      y: anywhere ? rand(0, h) : -size,
+      size: size,
+      sprite: sprites[Math.floor(rand(0, sprites.length))],
+      // Крупные ближе: падают быстрее и заметнее мелких.
+      vy: 8 + size * 0.45,
+      sway: rand(4, 10),
       phase: rand(0, Math.PI * 2),
-      freq: rand(0.4, 1.1),
       rot: rand(0, Math.PI),
-      vr: rand(-0.6, 0.6),
-      alpha: rand(0.55, 0.95)
+      vr: rand(-0.18, 0.18),
+      alpha: 0.2 + size / 95
     };
   }
 
   function count() {
-    // Плотность от площади экрана: ~60 на телефоне, ~140 на большом мониторе.
-    return Math.max(50, Math.min(150, Math.round((w * h) / 11000)));
+    return Math.max(12, Math.min(34, Math.round((w * h) / 42000)));
+  }
+
+  // Содержимое стоит посередине: там кристаллы почти прозрачные.
+  function visibility(x) {
+    if (w <= 768) return 0.45;
+    var side = Math.min(1, Math.abs(x - w / 2) / (w / 2));
+    return 0.25 + 0.75 * Math.pow(side, 3);
   }
 
   function resize() {
@@ -51,116 +95,87 @@
     var need = count();
     while (flakes.length < need) flakes.push(makeFlake(true));
     flakes.length = need;
+    draw(0);
   }
 
-  function colors() {
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    // На светлом фоне белый снег не виден — берём холодный голубой.
-    return dark
-      ? { fill: '255,255,255', glow: 'rgba(255,255,255,0.5)' }
-      : { fill: '120,178,204', glow: 'rgba(120,178,204,0.35)' };
-  }
-
-  function drawStar(f, c) {
-    ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.rotate(f.rot);
-    ctx.strokeStyle = 'rgba(' + c.fill + ',' + f.alpha + ')';
-    ctx.lineWidth = Math.max(1, f.r / 5);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (var i = 0; i < 6; i++) {
-      var a = (Math.PI / 3) * i;
-      var cx = Math.cos(a), sy = Math.sin(a);
-      ctx.moveTo(0, 0);
-      ctx.lineTo(cx * f.r, sy * f.r);
-      // «Веточки» на каждом луче.
-      var bx = cx * f.r * 0.55, by = sy * f.r * 0.55, b = f.r * 0.3;
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + Math.cos(a + 0.7) * b, by + Math.sin(a + 0.7) * b);
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + Math.cos(a - 0.7) * b, by + Math.sin(a - 0.7) * b);
+  function draw(dt) {
+    ctx.clearRect(0, 0, w, h);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.phase += dt * 0.5;
+      f.y += f.vy * dt;
+      f.x += (WIND + Math.sin(f.phase) * f.sway) * dt;
+      f.rot += f.vr * dt;
+      if (f.y - f.size > h || f.x - f.size > w) f = flakes[i] = makeFlake(false);
+      ctx.save();
+      ctx.globalAlpha = f.alpha * visibility(f.x);
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.drawImage(f.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+      ctx.restore();
     }
-    ctx.stroke();
-    ctx.restore();
   }
 
   function frame(t) {
     raf = requestAnimationFrame(frame);
+    // Не чаще ~30 кадров в секунду: под «стеклом» шапки браузер размывает
+    // каждый кадр заново.
+    if (last && t - last < 30) return;
     var dt = last ? Math.min((t - last) / 1000, 0.05) : 0;
     last = t;
-    var c = colors();
-    ctx.clearRect(0, 0, w, h);
-    ctx.shadowColor = c.glow;
+    draw(dt);
+  }
 
-    for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i];
-      f.phase += f.freq * dt;
-      f.y += f.vy * dt;
-      f.x += Math.sin(f.phase) * f.sway * dt;
-      f.rot += f.vr * dt;
-      if (f.y - f.r > h || f.x < -20 || f.x > w + 20) {
-        flakes[i] = makeFlake(false);
-        continue;
-      }
-      if (f.star) {
-        ctx.shadowBlur = 4;
-        drawStar(f, c);
-      } else {
-        ctx.shadowBlur = 2;
-        ctx.fillStyle = 'rgba(' + c.fill + ',' + f.alpha + ')';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+  function run() {
+    if (raf || document.hidden || still.matches) return;
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function pause() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
   }
 
   function start() {
     if (!canvas) {
+      sprites = SHAPES.map(makeSprite);
       canvas = document.createElement('canvas');
       canvas.className = 'snow-canvas';
       canvas.setAttribute('aria-hidden', 'true');
-      // Стили inline — скрипт подключается и в админке (eres-admin),
-      // где base.css сайта нет.
       canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;' +
-        'pointer-events:none;z-index:1500;';
+        'pointer-events:none;z-index:-1;';
       document.body.appendChild(canvas);
       ctx = canvas.getContext('2d');
-      window.addEventListener('resize', resize);
+      window.addEventListener('resize', function () { if (isOn()) resize(); });
     }
     canvas.style.display = '';
     flakes = [];
     resize();
-    if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+    run();
   }
 
   function stop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    if (canvas) { canvas.style.display = 'none'; ctx.clearRect(0, 0, w, h); }
+    pause();
+    if (canvas) canvas.style.display = 'none';
   }
 
-  function syncToggle(on) {
+  function apply(on) {
+    on ? start() : stop();
+    // Сугроб на подвале — base.css.
+    document.documentElement.classList.toggle('newyear', on);
     document.querySelectorAll('[data-newyear-toggle]').forEach(function (el) {
       el.setAttribute('aria-checked', on ? 'true' : 'false');
     });
   }
 
-  function apply(on) {
-    on ? start() : stop();
-    syncToggle(on);
-  }
-
   document.addEventListener('visibilitychange', function () {
     if (!isOn() || !canvas) return;
-    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
-    else if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    document.hidden ? pause() : run();
   });
 
-  // Делегирование на фазе перехвата (capture): меню пользователя глушит
-  // всплытие кликов (stopPropagation в base.js), и обычный обработчик
-  // на document до переключателя бы не дошёл.
+  // Делегирование на фазе перехвата (capture): переключатель не заглушит
+  // stopPropagation в обработчиках меню.
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('[data-newyear-toggle]');
     if (!btn) return;

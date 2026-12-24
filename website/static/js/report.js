@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return json.success;
                 }
                 // Ответ не JSON (напр. редирект авторизации) — ведём себя как раньше.
-                window.location.reload();
+                PageNav.refresh();
                 return false;
             } catch (e) {
                 console.error('[report] ajaxSubmit error', e);
@@ -132,8 +132,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             contextMenu_report.style.top = pageY + 'px';
-            contextMenu_report.style.left = pageX + 'px';
             contextMenu_report.style.display = 'flex';
+            // Не выпускаем меню за правый край экрана.
+            var maxLeft = window.scrollX + document.documentElement.clientWidth - contextMenu_report.offsetWidth - 8;
+            contextMenu_report.style.left = Math.max(8, Math.min(pageX, maxLeft)) + 'px';
 
             if (navigator.vibrate) {
                 navigator.vibrate(50);
@@ -170,7 +172,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 }, LONG_PRESS_DELAY);
             });
             row.addEventListener('touchmove', function() { clearTimeout(longPressTimer); });
-            row.addEventListener('touchend', function() { clearTimeout(longPressTimer); });
+            row.addEventListener('touchend', function(event) {
+                clearTimeout(longPressTimer);
+                // Без клика вслед за удержанием: он закрыл бы только что открытое меню.
+                if (isLongPress) {
+                    event.preventDefault();
+                    isLongPress = false;
+                }
+            });
             row.addEventListener('touchcancel', function() { clearTimeout(longPressTimer); });
         });
     }
@@ -595,18 +604,18 @@ document.addEventListener('DOMContentLoaded', function() {
         var control = document.getElementById('control-report-btn');
         if (control) {
             control.addEventListener('click', function() {
-                document.getElementById('control-report-form').submit();
+                Process.submit(document.getElementById('control-report-form'), { scene: 'control', title: 'Проверяем отчёт…', doneTitle: 'Контроль пройден' });
             });
         }
         var agreed = document.getElementById('agreed-report-btn');
         if (agreed) {
             agreed.addEventListener('click', function() {
-                document.getElementById('agreed-report-form').submit();
+                Process.submit(document.getElementById('agreed-report-form'), { scene: 'agree', title: 'Согласовываем отчёт…', doneTitle: 'Отчёт согласован' });
             });
         }
         var sent = document.getElementById('sent-report-btn');
         if (sent) {
-            handleModal(document.getElementById('SentModal'), sent);
+            SignModal.bind(sent);
         }
         var cancel = document.getElementById('cancel-sending-btn');
         if (cancel) {
@@ -616,7 +625,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ? await window.appConfirm({ title: 'Отменить отправку?', text: text, confirmText: 'Отменить отправку', icon: false })
                     : window.confirm(text);
                 if (!ok) return;
-                document.getElementById('cancel-sending-form').submit();
+                PageNav.submit(document.getElementById('cancel-sending-form'), null, { refresh: true });
             });
         }
     }
@@ -649,7 +658,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (document.getElementById('export-table-btn')) {
         document.getElementById('export-table-btn').addEventListener('click', function() {
-            document.getElementById('export-table-form').submit();
+            Process.download(document.getElementById('export-table-form'), { scene: 'xlsx', title: 'Собираем таблицу Excel…', doneTitle: 'Файл скачивается' });
         });
     }
 
@@ -670,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var table = document.getElementById('fuel-table-report');
         var tbody = document.getElementById('sections-tbody');
         if (!table || !tbody) {
-            window.location.href = href;
+            PageNav.go(href);
             return;
         }
         if (sectionLoading) return;
@@ -716,7 +725,7 @@ document.addEventListener('DOMContentLoaded', function() {
             bindSectionRows();
             syncPodRowActions();
         } catch (e) {
-            window.location.href = href;
+            PageNav.go(href);
         } finally {
             clearTimeout(skeletonTimer);
             sectionLoading = false;
@@ -953,8 +962,6 @@ function filterProducts(searchText) {
     }
 }
 
-// Функции ниже вызываются из разметки (onclick/oninput), а report.js
-// подключается и как модуль, поэтому они публикуются в window.
 // У проверяющего квитанции и сообщение организации — во весь экран
 // модальном окне #reviewModal; без окна — прокрутка к квитанциям.
 function openReviewModal() {
@@ -1017,6 +1024,24 @@ window.scrollToTickets = scrollToTickets;
 window.openReviewModal = openReviewModal;
 window.updateCounter = updateCounter;
 
+// Отмена решения: отчёт снова на рассмотрении, окно остаётся открытым —
+// в шаге «Решение проверки» уже стоит форма нового решения.
+function initReviewUndo(form) {
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const ok = await window.appConfirm({
+            title: 'Отменить решение?',
+            text: 'Отчёт вернётся в статус «На рассмотрении», организации придёт уведомление.',
+            confirmText: 'Отменить решение',
+            variant: 'warning',
+            icon: false,
+        });
+        if (!ok) return;
+        await Process.submit(form, { scene: 'recall', title: 'Отменяем решение…', doneTitle: 'Отчёт снова на рассмотрении' });
+        openReviewModal();
+    });
+}
+
 // Форма «Решение по отчёту»: одна главная кнопка меняется вместе с полем —
 // пустое поле «Одобрить», есть текст «Вернуть с замечаниями»; «К удалению»
 // доступно только с текстом и спрашивает подтверждение. Сервер проверяет
@@ -1065,28 +1090,34 @@ function initReviewDecision(form) {
         }
         const decision = btn ? btn.value : '';
         const asks = {
-            approve: { title: 'Одобрить отчёт?', text: 'Отчёт получит статус «Одобрен», организации придёт уведомление.', confirm: 'Одобрить', variant: 'success' },
-            remarks: { title: 'Вернуть отчёт с замечаниями?', text: 'Отчёт получит статус «Есть замечания»: организация получит ваш текст на почту и сможет исправить отчёт.', confirm: 'Вернуть с замечаниями', variant: 'warning' },
-            delete: { title: 'Отметить отчёт к удалению?', text: (btn && btn.dataset.confirm) || 'Отчёт получит статус «Готов к удалению».', confirm: 'К удалению', variant: 'danger' },
+            approve: { title: 'Одобрить отчёт?', text: 'Отчёт получит статус «Одобрен», организации придёт уведомление.', confirm: 'Одобрить', variant: 'success', done: 'Отчёт одобрен' },
+            remarks: { title: 'Вернуть отчёт с замечаниями?', text: 'Отчёт получит статус «Есть замечания»: организация получит ваш текст на почту и сможет исправить отчёт.', confirm: 'Вернуть с замечаниями', variant: 'warning', done: 'Замечания отправлены' },
+            delete: { title: 'Отметить отчёт к удалению?', text: (btn && btn.dataset.confirm) || 'Отчёт получит статус «Готов к удалению».', confirm: 'К удалению', variant: 'danger', done: 'Отчёт отмечен к удалению' },
         };
         const ask = asks[decision];
-        if (ask && !form.dataset.confirmed) {
-            e.preventDefault();
+        e.preventDefault();
+        if (ask) {
             const ok = window.appConfirm
                 ? await window.appConfirm({ title: ask.title, text: ask.text, confirmText: ask.confirm, variant: ask.variant, icon: false })
                 : window.confirm(ask.text);
             if (!ok) return;
-            form.dataset.confirmed = '1';
-            form.requestSubmit(btn);
-            return;
+            sendDecision(btn, ask);
         }
+    });
+    async function sendDecision(btn, ask) {
+        if (sending) return;
         const back = form.querySelector('[data-review-return]');
         if (back && window.ReturnPoint) {
             back.value = window.ReturnPoint.url('er-return-audit') || '';
             if (back.value) window.ReturnPoint.arm('er-return-audit');
         }
         sending = true;
-        form.classList.add('is-sending');
+        await Process.submit(form, { submitter: btn, refresh: false, scene: 'send', title: 'Отправляем решение…', doneTitle: ask.done });
+    }
+    // Сервер вернул ошибку, страница осталась (page-nav.js) — можно повторить.
+    form.addEventListener('nav-form:done', function() {
+        sending = false;
+        sync();
     });
     sync();
     grow();
@@ -1094,6 +1125,7 @@ function initReviewDecision(form) {
 
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('[data-review-decision]').forEach(initReviewDecision);
+    document.querySelectorAll('[data-review-undo]').forEach(initReviewUndo);
     const textarea = document.querySelector('.message-field__textarea:not([data-review-text])');
     if (textarea) updateCounter(textarea);
     if (new URLSearchParams(window.location.search).get('tickets_cont') === 'true') {

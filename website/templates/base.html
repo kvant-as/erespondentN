@@ -8,12 +8,13 @@
     <link rel="stylesheet" href="{{ url_for('cm_assets.static', filename='css/message-flash.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/scenes.css') }}">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
     <link rel="shortcut icon" href="{{ url_for('static', filename='img/logo-white.svg')}}">
     <title>{% block title %}ErespondentN - Информационная система учета и обработки отчетов предприятий{% endblock %}</title>
   </head>
   <body>  
-    {% import 'macros/svg_icons.html' as icons %}
+    {% import 'macros/icons.html' as icons %}
     {% import 'macros/content.html' as content %}
     {# Новогодний режим (static/js/snow.js) — пункт меню с переключателем. #}
     {% macro newyear_toggle() %}
@@ -32,7 +33,7 @@
         <div class="header-left">
             <nav>
                 <ul> 
-                    <li class = "name_app" onclick="window.location.href='/'"> 
+                    <li class = "name_app" data-nav-href="/"> 
                         <img src="{{ url_for('static', filename='img/logo_blue.png')}}" alt="logo">
                         <a href="/">ErespondentN</a>
                     </li>
@@ -42,45 +43,54 @@
         <div class="header-center">
             <nav>
                 <ul>
-                    <li onclick="window.location.href='/'">
+                    <li data-nav-href="/">
                         <span class="menu-text">Главная</span>
                     </li>
                     {% if current_user.is_authenticated and not (current_user.is_admin or current_user.is_region_auditor or current_user.is_reader) %}
-                        <li onclick="window.location.href='/reports'">
+                        <li data-nav-href="/reports">
                             <span class="menu-text">Отчеты</span>
                         </li>
                     {% endif %}
                     {% if current_user.is_authenticated and (current_user.is_region_auditor or current_user.is_reader) %}
-                        <li onclick="window.location.href='/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}'">
+                        <li data-nav-href="/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}">
                             <span class="menu-text">Отчеты</span>
                         </li>
                     {% endif %}
                     {% if current_user.is_authenticated and current_user.is_admin %}
+                        {# Открывается наведением, щелчком и с клавиатуры: base.js :: initExtraMenu #}
                         <li class="admin-dropdown">
-                            <span class="menu-text">Прочее</span>
-                            <ul class="admin-dropdown-menu">
-                                <li onclick="window.location.href='/reports'">
-                                    {{ icons.icon_file_text() }}
-                                    Отчеты
+                            <button type="button" class="menu-text" aria-expanded="false" aria-controls="extra-menu">
+                                Прочее {{ icons.icon_chevron_down() }}
+                            </button>
+                            <ul class="admin-dropdown-menu" id="extra-menu">
+                                <li>
+                                    <a href="/reports" data-nav-href="/reports">
+                                        <span class="admin-dropdown-icon">{{ icons.icon_file_text() }}</span>
+                                        <span class="admin-dropdown-text">Отчеты<small>Отчёты вашей организации</small></span>
+                                    </a>
                                 </li>
-                                <li onclick="window.location.href='/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}&region=all'">
-                                    {{ icons.icon_shield_check() }}
-                                    Проверка
+                                <li>
+                                    <a href="/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}&region=all" data-nav-href="/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}&region=all">
+                                        <span class="admin-dropdown-icon">{{ icons.icon_shield_check() }}</span>
+                                        <span class="admin-dropdown-text">Проверка<small>Отчёты на рассмотрении</small></span>
+                                    </a>
                                 </li>
-                                <li onclick="window.location.href='/admin'">
-                                    {{ icons.icon_lock() }}
-                                    Админ панель
+                                <li>
+                                    <a href="/admin" data-nav-href="/admin">
+                                        <span class="admin-dropdown-icon">{{ icons.icon_lock() }}</span>
+                                        <span class="admin-dropdown-text">Админ панель<small>Пользователи и настройки</small></span>
+                                    </a>
                                 </li>
                             </ul>
                         </li>
                     {% endif %}
-                    <li onclick="window.location.href='/news'">
+                    <li data-nav-href="/news">
                         <span class="menu-text">Новости</span>
                     </li>
-                    <li onclick="window.location.href='/contacts'">
+                    <li data-nav-href="/contacts">
                         <span class="menu-text">Контакты</span>
                     </li>
-                    <li onclick="window.location.href='/FAQ'" {#class="blinking-item"#}>
+                    <li data-nav-href="/FAQ" {#class="blinking-item"#}>
                         <span class="menu-text">Помощь</span>
                     </li>
                 </ul>
@@ -93,7 +103,7 @@
                     <span class="online-count">{{ online_users_count }}</span>
                 </div>
             {% endif %}#}
-            <div class="user-container">
+            <div class="user-container" role="button" tabindex="0" aria-label="Меню" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-navigation">
                 <div class="avatar-wrapper">
                     <div class="avatar-circle">
                         {% set icon_path = 'img/user-log.svg' if current_user.is_authenticated else 'img/user-non-log.svg' %}
@@ -102,40 +112,61 @@
                 </div>
                 <span class="chevron-icon">›</span>
             </div>
-            <div id="user-navigation" class="user-navigation">
+            <div id="user-navigation" class="user-navigation" role="dialog" aria-label="Меню" tabindex="-1">
+                {# Заголовок и карточка профиля видны только в шторке на телефоне (mobile.css). #}
+                <div class="user-nav-head">
+                    <span class="user-nav-title">Меню</span>
+                    <button type="button" class="user-nav-close" aria-label="Закрыть меню">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="nav-menu-list">
                 {% if current_user.is_authenticated %}
-                    <button onclick="window.location.href='/profile'">
+                    {% set account_name = [current_user.last_name, current_user.first_name]|select|join(' ') %}
+                    <button type="button" class="account-info" data-nav-href="/profile">
+                        <span class="account-info-avatar">{{ (current_user.first_name or '')[:1]|upper }}{{ (current_user.last_name or '')[:1]|upper }}</span>
+                        <span class="account-info-body">
+                            <span class="account-info-name">{{ account_name or 'Мой профиль' }}</span>
+                            {% if current_user.organization %}
+                            <span class="account-info-org">{{ current_user.organization.full_name }}</span>
+                            {% endif %}
+                        </span>
+                    </button>
+
+                    <button type="button" class="nav-profile" data-nav-href="/profile">
                         {{ icons.icon_user() }}
                         <span>Мой профиль</span>
                     </button>
-                    
-                    <button onclick="window.location.href='/profile/common'">
+
+                    <button type="button" class="nav-profile" data-nav-href="/profile/common">
                         {{ icons.icon_settings() }}
                         <span>Параметры профиля</span>
                     </button>
-                    
+
                     <button type="button" data-cma-trigger>
                         {{ icons.icon_mail() }}
                         <span>Чат поддержки</span>
                     </button>
-                    
+
                     <hr>
-                    
+
                     {% if current_user.is_admin %}
-                        <button onclick="window.location.href='/admin'">
+                        <button type="button" class="nav-admin" data-nav-href="/admin">
                             {{ icons.icon_lock() }}
                             <span>Админ панель</span>
                         </button>
                         <hr>
                     {% endif %}
-                    
-                    <button onclick="window.location.href='/'">
+                {% endif %}
+
+                    <button type="button" data-nav-href="/">
                         {{ icons.icon_home() }}
                         <span>Главная</span>
                     </button>
-                    
+
+                {% if current_user.is_authenticated %}
                     {% if current_user.is_admin or not (current_user.is_region_auditor or current_user.is_reader) %}
-                        <button onclick="window.location.href='/reports'">
+                        <button type="button" data-nav-href="/reports">
                             {{ icons.icon_file_text() }}
                             <span>Отчеты</span>
                         </button>
@@ -143,107 +174,70 @@
 
                     {% if current_user.is_admin or current_user.is_region_auditor or current_user.is_reader %}
                         {% set audit_url = '/audit-area/not_viewed?year=' ~ previous_year ~ '&quarter=' ~ previous_quarter ~ '&region=all'%}
-                        <button onclick="window.location.href='{{ audit_url }}'">
+                        <button type="button" {% if current_user.is_admin %}class="nav-admin"{% endif %} data-nav-href="{{ audit_url }}">
                             {{ icons.icon_shield_check() }}
                             <span>Проверка</span>
                         </button>
                     {% endif %}
-                    
-                    <button onclick="window.location.href='/news'">
+                {% endif %}
+
+                    <button type="button" data-nav-href="/news">
                         {{ icons.icon_newspaper() }}
                         <span>Новости</span>
                     </button>
-                    
-                    <button onclick="window.location.href='/contacts'">
+
+                    <button type="button" data-nav-href="/contacts">
                         {{ icons.icon_phone() }}
                         <span>Контакты</span>
                     </button>
-                    
-                    <button onclick="window.location.href='/FAQ'">
+
+                    <button type="button" data-nav-href="/FAQ">
                         {{ icons.icon_help() }}
-                        <span>Ответы на вопросы</span>
+                        <span>Помощь</span>
                     </button>
 
                     {{ newyear_toggle() }}
 
                     <hr>
 
-                    <button onclick="window.location.href='/logout'">
+                {% if current_user.is_authenticated %}
+                    <button type="button" class="nav-logout" data-logout>
                         {{ icons.icon_logout() }}
                         <span>Выйти</span>
                     </button>
-
                 {% else %}
-                    <button onclick="window.location.href='/'">
-                        {{ icons.icon_home() }}
-                        <span>Главная</span>
-                    </button>
-                    
-                    <button onclick="window.location.href='/news'">
-                        {{ icons.icon_newspaper() }}
-                        <span>Новости</span>
-                    </button>
-                    
-                    <button onclick="window.location.href='/contacts'">
-                        {{ icons.icon_phone() }}
-                        <span>Контакты</span>
-                    </button>
-                    
-                    <button onclick="window.location.href='/FAQ'">
-                        {{ icons.icon_help() }}
-                        <span>Ответы на вопросы</span>
-                    </button>
-
-                    {{ newyear_toggle() }}
-
-                    <hr>
-
-                    <button onclick="window.location.href='/login'">
+                    <button type="button" class="nav-login" data-nav-href="/login">
                         {{ icons.icon_login() }}
                         <span>Войти в аккаунт</span>
                     </button>
                 {% endif %}
+                </div>
             </div>
         </div>
     </header>
     {% endif %}
 
-    {% if SentModal %}
-      <div id="SentModal" class="modal">
-          <div class="modal-content">
-              <div class="modal-header">
-                  <h3 class="change-position">Отправить отчет</h3>
-                  {{ icons.icon_close(cls='close') }}
-              </div>
-              <div class="glass-info-block" style = "max-width: 550px;">
-                  <p>Перетащите файл сертификата ЭЦП для отправки отчета. Если у вас возникнут вопросы, пожалуйста, ознакомьтесь с <a href="/FAQ#ecp-certificate" class="instruction-link">инструкцией</a> по работе.</p>
-              </div>
-              <form id="sentForm" style = "text-align: center;" method="POST" enctype="multipart/form-data">
-                  <div id="drop-area" class="drop-area" role="button" tabindex="0" aria-labelledby="file-upload-label">
-                      <p id="file-upload-label">
-                          {{ _('Перетащите файл сертификата сюда или') }} 
-                      </p> 
-                      <p class="file-input-label">
-                          {{ _('нажмите для выбора') }} 
-                      </p>
-                      <input type="file" id="certificate_to_check" name="certificate" accept=".cer,.pem,.der" hidden 
-                          aria-describedby="file-format-hint">
-                  </div>
-                  
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input type="hidden" id = "report-id-null" name="report-id-null" value="{% if current_version and current_version.id %}{{current_version.id}}{% endif %}">
-                  <div class="model_but_area right">
-                      <button type="submit" id = "send_button" class="app-btn">
-                          {{ icons.icon_send() }}
-                          <span>Отправить на проверку</span>
-                      </button>
-                  </div>  
-              </form>           
-          </div>
-      </div>
-    {% endif %}
+    {# Общие скрипты — до содержимого: page-scope.js считает обработчики,
+       навешанные после него, обработчиками страницы. #}
+    <script src="{{ url_for('cm_assets.static', filename='js/message-flash.js') }}"></script>
+    {# cookie.js — раньше base.js: base.js спрашивает CookieConsent #}
+    <script src="{{ url_for('static', filename='js/cookie.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/scenes.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sign-modal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/table-head.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/period.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/snow.js') }}"></script>
+    <script>
+        // erespondentN хранит иконки уведомлений в /static/img/svg/, enPlans —
+        // в /static/img/: общий модуль принимает путь настройкой.
+        document.addEventListener('DOMContentLoaded', () => {
+            messageFlash.init({ iconBasePath: '{{ url_for("static", filename="img/svg") }}' });
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/page-scope.js') }}"></script>
 
-    <main> 
+    <main>
 
         {#
       {% with messages = get_flashed_messages(with_categories=true) %} 
@@ -261,62 +255,93 @@
         {% endif %}
       {% endwith %}#}
 
+    {# Содержимое страницы: page-nav.js подменяет его при переходе. Всё, что
+       зависит от страницы (окна, скрипты), должно быть внутри. #}
+    <div id="page-content">
     {% block content %}
     {% endblock %}
 
-    <div id="ticketsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="ticketsModalTitle">
-        <div class="modal-content tickets-modal">
-            <div class="modal-header">
-                <h3 class="change-position" id="ticketsModalTitle">Квитанции отчета</h3>
-                {{ icons.icon_close(cls='close') }}
-            </div>
-            <div class="tickets-modal-body" data-tickets-body></div>
-        </div>
-    </div>
+    {# Подписание перед отправкой отчёта: способ → файл → проверка
+       (static/js/sign-modal.js). #}
+    {% if SentModal %}
+      <div id="SentModal" class="modal">
+          <div class="modal-content sign-modal">
+              <div class="modal-header">
+                  <h3 class="change-position">Проверка ЭЦП</h3>
+                  {{ icons.icon_close(cls='close') }}
+              </div>
 
-    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-        <div class="modal-content confirm-modal">
-            <div class="modal-header">
-                <h3 class="change-position" id="confirmModalTitle">Подтвердите удаление</h3>
-                {{ icons.icon_close(cls='close') }}
-            </div>
-            <p class="confirm-modal-text" id="confirmModalText"></p>
-            <div class="confirm-modal-actions">
-                <button type="button" class="app-btn app-btn--secondary" data-confirm-cancel>Отмена</button>
-                <button type="button" class="app-btn app-btn--danger" data-confirm-ok>
-                    {{ icons.icon_trash() }}
-                    <span>Удалить</span>
-                </button>
-            </div>
-        </div>
-    </div>
+              <div data-sign-slide="choice">
+                  <p class="sign-label">Чем подписать отчёт</p>
+                  <div class="sign-methods">
+                      <button type="button" class="sign-method" data-sign="cert">
+                          <span class="sign-icon">{{ icons.icon_file_text() }}</span>
+                          <span class="sign-body">
+                              <span class="sign-title">Сертификат</span>
+                              <span class="sign-desc">Файл .cer</span>
+                          </span>
+                          {{ icons.icon_chevron_right(cls='sign-arrow') }}
+                      </button>
+                      <button type="button" class="sign-method" disabled>
+                          <span class="sign-icon">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3h6v6M11 6h.01M13 6h.01"/></svg>
+                          </span>
+                          <span class="sign-body">
+                              <span class="sign-title">Аппаратный ключ</span>
+                              <span class="sign-desc">USB-ключ</span>
+                          </span>
+                          <span class="sign-soon">Скоро</span>
+                      </button>
+                  </div>
+                  <p class="sign-hint">Где взять файл сертификата — в <a href="/FAQ#ecp-certificate" class="instruction-link">инструкции</a></p>
+              </div>
 
-    {% block javascript %}
-      <script src="{{ url_for('cm_assets.static', filename='js/message-flash.js') }}"></script>
-      {# cookie.js — раньше base.js: base.js спрашивает CookieConsent #}
-      <script src="{{ url_for('static', filename='js/cookie.js') }}"></script>
-      <script src="{{ url_for('static', filename='js/base.js') }}"></script>
-      <script src="{{ url_for('static', filename='js/period.js') }}"></script>
-      <script src="{{ url_for('static', filename='js/snow.js') }}"></script>
-      <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // erespondentN хранит иконки уведомлений по другому пути
-            // (/static/img/svg/), чем enPlans (/static/img/) — общий
-            // модуль принимает это конфигом вместо жёстко зашитого пути.
-            messageFlash.init({ iconBasePath: '{{ url_for("static", filename="img/svg") }}' });
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        messageFlash.addMessage({{ message|tojson }}, "{{ category }}");
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-        });
-        </script>
-    {% endblock %}
-
-    </main>
+              <div data-sign-slide="cert" hidden>
+                  <form id="sentForm" method="POST" enctype="multipart/form-data">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" id="report-id-null" name="report-id-null" value="{% if current_version and current_version.id %}{{current_version.id}}{% endif %}">
+                      <p class="sign-label" data-sign="label">Файл сертификата</p>
+                      <label class="sign-drop" data-sign="drop">
+                          {{ icons.icon_upload() }}
+                          <span class="sign-title">Перетащите файл сертификата или <span class="sign-link">выберите</span></span>
+                          <span class="sign-desc">Файл .cer</span>
+                          <input type="file" id="certificate_to_check" name="certificate" accept=".cer" data-sign="input">
+                      </label>
+                  </form>
+                  <div class="sign-file" data-sign="file" hidden>
+                      <span class="sign-icon">{{ icons.icon_file_text() }}</span>
+                      <span class="sign-body">
+                          <span class="sign-title sign-file-name" data-sign="name"></span>
+                          <span class="sign-desc" data-sign="size"></span>
+                      </span>
+                      <button type="button" class="sign-remove" data-sign="remove" aria-label="Убрать файл">{{ icons.icon_close() }}</button>
+                  </div>
+                  <div class="sign-checking" data-sign="checking" hidden>
+                      <div data-sign="scene"></div>
+                      <p role="status" data-sign="status"></p>
+                  </div>
+                  <div class="sign-error" role="alert" data-sign="error" hidden>
+                      {{ icons.icon_alert() }}
+                      <div>
+                          <p class="sign-title" data-sign="error-title"></p>
+                          <p data-sign="error-text"></p>
+                      </div>
+                  </div>
+                  <p class="sign-note" data-sign="note">{{ icons.icon_lock() }} Сам файл не сохраняется</p>
+                  <div class="sign-actions" data-sign="actions">
+                      <button type="button" class="app-btn app-btn--secondary" data-sign="back">
+                          {{ icons.icon_arrow_left() }}
+                          <span>Назад</span>
+                      </button>
+                      <button type="button" class="app-btn" data-sign="check" disabled>
+                          {{ icons.icon_check() }}
+                          <span>Проверить ЭЦП</span>
+                      </button>
+                  </div>
+              </div>
+          </div>
+      </div>
+    {% endif %}
 
     {# Информационное окно: общий набор слайдов для всех ролей, показывается
        один раз (cookie info-modal-v2, см. static/js/cookie.js) и только на
@@ -350,7 +375,7 @@
                         <div class="slide-layout">
                             <div class="slide-info">
                                 <h3>Онлайн-консультант</h3>
-                                <p>Появился виртуальный помощник. Нажмите на круглую кнопку с гарнитурой в правом нижнем углу, выберите тему — и получите ответ сразу. Если готового ответа нет, вопрос уйдёт в службу поддержки.</p>
+                                <p>Появился виртуальный помощник. Откройте <strong>«Чат поддержки»</strong> в меню или нажмите круглую кнопку с гарнитурой, выберите тему — и получите ответ сразу. Если готового ответа нет, вопрос уйдёт в службу поддержки.</p>
                             </div>
                             <div class="slide-image">
                                 <div class="image-placeholder">
@@ -369,7 +394,7 @@
                             <div class="slide-image">
                                 <div class="image-placeholder">
                                     <img style="transform: none;" src="{{ url_for('static', filename='img/info-news/info-video.png') }}" alt="Видеоинструкция">
-                                    <button onclick="window.location.href='/FAQ#video-guide'" class="video-play-button" aria-label="Смотреть видеоинструкцию">
+                                    <button data-nav-href="/FAQ#video-guide" class="video-play-button" aria-label="Смотреть видеоинструкцию">
                                         <svg viewBox="0 0 24 24" width="24" height="24">
                                             <path d="M8 5v14l11-7z" fill="currentColor"/>
                                         </svg>
@@ -391,6 +416,41 @@
         </div>
     </div>
     {% endif %}
+
+    <script type="application/json" id="flash-data">{{ get_flashed_messages(with_categories=true)|tojson }}</script>
+    </div>
+
+    <div id="ticketsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="ticketsModalTitle">
+        <div class="modal-content tickets-modal">
+            <div class="modal-header">
+                <h3 class="change-position" id="ticketsModalTitle">Квитанции отчета</h3>
+                {{ icons.icon_close(cls='close') }}
+            </div>
+            <div class="tickets-modal-body" data-tickets-body></div>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <h3 class="change-position" id="confirmModalTitle">Подтвердите удаление</h3>
+                {{ icons.icon_close(cls='close') }}
+            </div>
+            <p class="confirm-modal-text" id="confirmModalText"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" class="app-btn app-btn--secondary" data-confirm-cancel>Отмена</button>
+                <button type="button" class="app-btn app-btn--danger" data-confirm-ok>
+                    {{ icons.icon_trash() }}
+                    <span>Удалить</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>PageScope.endFirst();</script>
+    <script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+
+    </main>
 
     {#  Cookie: баннер + окно настроек (static/js/cookie.js :: CookieConsent),
         так же, как в enPlans. По Закону РБ № 99-З и разъяснениям НЦЗПД:
@@ -501,12 +561,12 @@
       <div class="footer-container">
           <div class="footer-row">
               <div class="footer-col">
-                  <h4 onclick="window.location.href='/'">ErespondentN</h4>
+                  <h4 data-nav-href="/">ErespondentN</h4>
                   <ul>
-                      <li onclick="window.location.href='/news'"><a>Новости</a></li>
-                      <li onclick="window.location.href='/contacts'"><a>Контакты</a></li>
-                      <li onclick="window.location.href='/FAQ'"><a>Помощь</a></li>
-                      <li onclick="window.location.href='/FAQ#about'"><a>О приложении</a></li>
+                      <li data-nav-href="/news"><a>Новости</a></li>
+                      <li data-nav-href="/contacts"><a>Контакты</a></li>
+                      <li data-nav-href="/FAQ"><a>Помощь</a></li>
+                      <li data-nav-href="/FAQ#about"><a>О приложении</a></li>
                       <li><a href="#" role="button" data-cookie-action="settings">Настройки cookie</a></li>
                   </ul>
               </div>
@@ -519,7 +579,7 @@
                 </div>
             </div>
               <div class="footer-col">
-                <h4 onclick="window.location.href='/contacts'">Контакты</h4>
+                <h4 data-nav-href="/contacts">Контакты</h4>
                 <ul>
                     <li>
                         {{ icons.icon_mail() }}

@@ -7,7 +7,7 @@
         <div class="log_reg_img"></div>
         <div class="log-reg-form">
             <div class="link_cont">
-                <a class="active" onclick="window.location.href='/change-email'">Изменение email</a>
+                <a class="active" data-nav-href="/change-email">Изменение email</a>
             </div>
             
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -98,7 +98,7 @@
             </div>
             
             <div class="forgot_cont" id="profileLink">
-                <button class="under-link" onclick="window.location.href='/profile/common'">Вернуться в профиль</button>
+                <button class="under-link" data-nav-href="/profile/common">Вернуться в профиль</button>
             </div>
         </div>
     </div>
@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     document.getElementById('infoMessage2').style.display = 'block';
                     document.getElementById('infoMessage2').style.color = '#2e7d32';
                     setTimeout(function() {
-                        window.location.href = '/profile/common';
+                        PageNav.go('/profile/common');
                     }, 2000);
                 } else {
                     document.getElementById('codeError').textContent = data.message;
@@ -343,11 +343,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     showStep1();
                 } else {
-                    window.location.href = '/change-email';
+                    PageNav.go('/change-email');
                 }
             })
             .catch(function() {
-                window.location.href = '/change-email';
+                PageNav.go('/change-email');
             });
         };
     }

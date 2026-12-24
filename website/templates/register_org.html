@@ -8,7 +8,7 @@
         <div class="log_reg_contener">
         <div class="log_reg_img"></div>
         <div class="log-reg-form reg-org-form">
-            <form action="{{ url_for('auth.register_organization') }}" method="POST">
+            <form action="{{ url_for('auth.register_organization') }}" method="POST" data-nav-form>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="unp" data-egr-unp>
                 <div class="link_cont reg-head">

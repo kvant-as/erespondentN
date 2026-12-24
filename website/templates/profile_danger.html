@@ -39,7 +39,7 @@
                     </p>
                     <p class="pf-card-note">Доступно только при отсутствии одобренных отчётов.</p>
 
-                    <form id="accountDeleteForm" method="POST" action="{{ url_for('auth.delete_account') }}" class="pf-form">
+                    <form id="accountDeleteForm" method="POST" data-nav-form action="{{ url_for('auth.delete_account') }}" class="pf-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
                         <div class="pf-field pf-field-full">
                             <label for="accountConfirmEmail">Для подтверждения введите <strong>{{ current_user.email }}</strong></label>
