@@ -1,3 +1,4 @@
+(function () {
 let messageUpdateInterval = null;
 let isLoadingMessages = false;
 
@@ -149,3 +150,4 @@ function updateMessageCount(count) {
 document.addEventListener('DOMContentLoaded', function() {
     loadMessages();
 });
+})();

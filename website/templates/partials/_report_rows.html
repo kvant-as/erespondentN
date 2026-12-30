@@ -7,7 +7,7 @@
 <tr class="report_row" data-id="{{ row.id }}" data-version-id="{{ row.versions[0].id }}">
     <td></td>
     <td style="padding: 4px;">
-        <button class="open-report-btn" onclick="window.location.href='/reports/fuel/{{row.versions[0].id}}'">
+        <button class="open-report-btn" data-nav-href="/reports/fuel/{{row.versions[0].id}}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -18,7 +18,7 @@
     <td style="display: none;">
         <input type="text" id="report_id" value="{{ row.id }}" readonly>
     </td>
-    <td>
+    <td data-full="{{ row.organization.full_name }}">
         <input type="text" id="report_organization_name" value="{{ row.organization.full_name }}" readonly>
     </td>
     <td>

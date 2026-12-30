@@ -5,7 +5,7 @@
     <div class="hellow_row">
         <div class= "hellow_row_left">
             <div class = "hellow_row_name">
-                Информационная система учета и обработки отчетов предприятий "сведения о нормах расхода и (или) предельных уровнях потребления ТЭР"
+                Информационная система учета и обработки отчетов предприятий «Сведения о нормах расхода и (или) предельных уровнях потребления ТЭР»
             </div>
             <div class = "hellow_row_dop_name">
                 в соответствии с нормативными документами по нормированию расхода топливно-энергетических ресурсов
@@ -13,23 +13,23 @@
             <div class = "hellow_buttonarea"> 
                 {% if current_user.is_authenticated%}
                     {% if user.is_admin or not (user.is_region_auditor or user.is_reader) %}
-                        <button onclick="window.location.href='/reports'" class="app-btn">
+                        <button data-nav-href="/reports" class="app-btn">
                             {{ icons.icon_list_add() }}
                             <span>Подать отчет</span>
                         </button>
                     {% elif user.is_region_auditor or user.is_reader %}
-                        <button onclick="window.location.href='/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}';" class = "app-btn">
+                        <button data-nav-href="/audit-area/not_viewed?year={{previous_year}}&quarter={{previous_quarter}}" class = "app-btn">
                             {{ icons.icon_search() }}
                             <span>Просмотр отчетов</span>
                         </button> 
                     {% endif %}
 
                 {% else %}
-                    <button onclick="window.location.href='/login'" class = "app-btn">
+                    <button data-nav-href="/login" class = "app-btn">
                         {{ icons.icon_login() }}
                         <span>Войти</span>
                     </button>
-                    <button onclick="window.location.href='/sign'" class = "invisible-btn">Зарегистрироваться</button>
+                    <button data-nav-href="/sign" class = "invisible-btn">Зарегистрироваться</button>
                 {% endif %}
             </div>
         </div>    
