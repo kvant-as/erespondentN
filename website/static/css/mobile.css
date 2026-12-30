@@ -570,16 +570,6 @@
     font-size: 15px;
   }
 
-  .fixed-header .user-container {
-    gap: 6px;
-    min-height: 40px;
-    padding: 2px 6px 2px 4px;
-    border: 1px solid #e5e9ef;
-    background: #ffffff;
-    box-shadow: none;
-    box-sizing: border-box;
-  }
-
   .fixed-header .user-container:hover {
     transform: none;
   }
@@ -776,6 +766,7 @@
   body > .user-navigation .nav-menu-list > button:is(.newyear-toggle, .nav-logout, .nav-login) > svg {
     width: 20px;
     height: 20px;
+
   }
 
   body > .user-navigation .nav-menu-list > .nav-logout > svg {
@@ -785,11 +776,10 @@
   body > .user-navigation .nav-menu-list > .nav-login {
     justify-content: center;
     background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-    color: #ffffff;
   }
 
   body > .user-navigation .nav-menu-list > .nav-login > svg {
-    color: #ffffff;
+    color: #3b82f6;
   }
 
   body > .user-navigation .nav-menu-list > .account-info {
@@ -1073,7 +1063,6 @@ button.cma-launcher,
 
   /* ---- Главная ---- */
   .hellow_row {
-    min-height: 0;
     align-items: stretch;
     padding: 104px 20px 48px;
   }
@@ -1090,7 +1079,7 @@ button.cma-launcher,
   }
 
   .hellow_row_name {
-    font-size: 23px;
+    font-size: 29px;
     line-height: 1.25;
   }
 
@@ -1191,7 +1180,6 @@ button.cma-launcher,
   /* ---- Вход и регистрация: поля с рамкой, крупные кнопки ---- */
   .log-reg-form {
     padding: 20px 16px;
-    background: rgba(255, 255, 255, 0.72);
   }
 
   .link_cont {
@@ -1212,7 +1200,7 @@ button.cma-launcher,
     margin-bottom: 12px;
   }
 
-  .log-reg-form .float-label-container .float-input {
+  /* .log-reg-form .float-label-container .float-input {
     height: 52px;
     padding: 20px 44px 6px 14px;
     border: 1px solid #cfd8e3;
@@ -1230,18 +1218,18 @@ button.cma-launcher,
     top: 26px;
     font-size: 15px;
     color: #4b5563;
-  }
+  } */
 
-  .log-reg-form .float-label-container .float-input:focus ~ .float-label,
+  /* .log-reg-form .float-label-container .float-input:focus ~ .float-label,
   .log-reg-form .float-label-container .float-input:not(:placeholder-shown) ~ .float-label,
   .log-reg-form .float-label-container .float-input:-webkit-autofill ~ .float-label {
     top: 14px;
     font-size: 11.5px;
-  }
+  } */
 
-  .log-reg-form .float-label-container :is(.show-icon, .hide-icon, .show-icon1, .hide-icon1, .clear-btn) {
+  /* .log-reg-form .float-label-container :is(.show-icon, .hide-icon, .show-icon1, .hide-icon1, .clear-btn) {
     top: 26px;
-  }
+  } */
 
   .reg-phone-field .phone-row {
     gap: 8px;
@@ -1305,7 +1293,6 @@ button.cma-launcher,
     box-sizing: border-box;
     height: 112px;
     border-radius: 16px;
-    background-size: cover;
     font-size: 20px;
   }
 

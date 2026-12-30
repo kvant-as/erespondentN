@@ -3025,15 +3025,15 @@ main {
   position: sticky;
   top: 75px;
   width: fit-content;
-  border-bottom-right-radius: 13px;
-  border-top-right-radius: 13px;
+  /* border-bottom-right-radius: 13px;
+  border-top-right-radius: 13px; */
   z-index: 5;
 }
 .sticky_menu .report-area-menu {
   background-color: transparent !important;
 }
 .sticky_menu.shadow {
-  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.1);
+  /* box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.1); */
 }
 .report-area-menu {
   position: relative;
@@ -6937,7 +6937,7 @@ th.resizable .resizer {
   content: '';
   position: absolute;
   top: 0;
-  left: 1.5px;
+  left: 25px;
   transform: translateX(-50%);
   width: 3px;
   border: none;
@@ -7509,10 +7509,6 @@ a.news_pager_btn:active {
     align-items: center;
     padding: 0;
     padding-top: 120px;
-  }
-  .hellow_row_name,
-  .hellow_row_dop_name {
-    font-size: 21px;
   }
   .hellow_buttonarea {
     flex-direction: column;
