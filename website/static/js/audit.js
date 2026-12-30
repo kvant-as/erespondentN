@@ -1,3 +1,4 @@
+(function () {
 class AuditModule {
     constructor() {
         this.currentStatus = document.getElementById('current-status')?.value || 'all_reports';
@@ -11,6 +12,8 @@ class AuditModule {
         this.isLongPress = false;
         
         this.returnKey = 'er-return-audit';
+        // Ушли со страницы (page-nav.js) — ответы сервера больше не нужны.
+        this.pageSignal = window.PageScope.signal();
         this.searchMode = 'name';
         this.currentPage = 1;
         this.pageSize = 50;
@@ -36,10 +39,13 @@ class AuditModule {
         this.updateDropdownFromUrl();
         this.setDefaultRegionForAuthor(false);
         await this.loadData(restore && restore.page ? restore.page : 1);
-        this.attachEventListeners();
-        this.attachGlobalEventListeners();
-        this.setupPagination();
-        this.setupReturnPoint(restore);
+        if (this.pageSignal.aborted) return;
+        window.PageScope.runInPage(() => {
+            this.attachEventListeners();
+            this.attachGlobalEventListeners();
+            this.setupPagination();
+            this.setupReturnPoint(restore);
+        });
     }
 
     // «Вернуться к отчетам» со страницы отчёта: список запоминает фильтры
@@ -51,7 +57,7 @@ class AuditModule {
             const row = e.target.closest && e.target.closest('.report_row');
             if (row) lastRowId = row.dataset.id;
         }, true);
-        window.addEventListener('pagehide', () => {
+        const save = () => {
             const active = document.querySelector('.report_row.active-report');
             window.ReturnPoint.save(this.returnKey, {
                 page: this.currentPage,
@@ -59,7 +65,9 @@ class AuditModule {
                 searchText: document.getElementById('audit-search')?.value || '',
                 rowId: active ? active.dataset.id : lastRowId
             });
-        });
+        };
+        window.addEventListener('pagehide', save);
+        document.addEventListener('page:leave', save);
         if (!restore) return;
         const row = restore.rowId ? document.querySelector(`.report_row[data-id="${restore.rowId}"]`) : null;
         if (row && !row.classList.contains('active-report')) row.click();
@@ -173,6 +181,7 @@ class AuditModule {
 
         try {
             const data = await this.fetchAuditData(page);
+            if (this.pageSignal.aborted) return;
             if (data.success) {
                 this.allReports = data.reports;
                 this.totalReports = data.total;
@@ -188,6 +197,7 @@ class AuditModule {
                 this.attachRowEventListeners();
             }
         } catch (error) {
+            if (this.pageSignal.aborted) return;
             console.error('Error loading data:', error);
             if (loadingSpinner) loadingSpinner.style.display = 'none';
             this.showError('Ошибка загрузки данных');
@@ -295,10 +305,13 @@ class AuditModule {
     }
 
     handleTouchStart(event) {
+        // К срабатыванию таймера event.currentTarget уже пуст — берём строку сразу.
+        const row = event.currentTarget;
+        clearTimeout(this.longPressTimer);
         this.isLongPress = false;
         this.longPressTimer = setTimeout(() => {
             this.isLongPress = true;
-            this.showContextMenu(event, event.currentTarget);
+            this.showContextMenu(event, row);
         }, this.LONG_PRESS_DELAY);
     }
 
@@ -308,6 +321,11 @@ class AuditModule {
 
     handleTouchEnd(event) {
         clearTimeout(this.longPressTimer);
+        // Без клика вслед за удержанием: он закрыл бы только что открытое меню.
+        if (this.isLongPress) {
+            event.preventDefault();
+            this.isLongPress = false;
+        }
     }
 
     handleTouchCancel(event) {
@@ -368,7 +386,7 @@ class AuditModule {
     }
 
     showContextMenu(event, row) {
-        event.preventDefault();
+        if (event.cancelable) event.preventDefault();
         const contextMenuReport = document.getElementById('contextMenu_report');
         if (!contextMenuReport) return;
         
@@ -391,8 +409,10 @@ class AuditModule {
             }
             
             contextMenuReport.style.top = pageY + 'px';
-            contextMenuReport.style.left = pageX + 'px';
             contextMenuReport.style.display = 'flex';
+            // Не выпускаем меню за правый край экрана.
+            const maxLeft = window.scrollX + document.documentElement.clientWidth - contextMenuReport.offsetWidth - 8;
+            contextMenuReport.style.left = Math.max(8, Math.min(pageX, maxLeft)) + 'px';
             
             if (navigator.vibrate) {
                 navigator.vibrate(50);
@@ -501,7 +521,7 @@ class AuditModule {
             }
             if (reportIdInput) reportIdInput.value = reportId;
             if (actionInput) actionInput.value = action;
-            form.submit();
+            PageNav.submit(form, null, { refresh: true });
         }
 
         if (previousRow) previousRow.classList.remove('active-report');
@@ -519,6 +539,7 @@ class AuditModule {
         });
 
         window.addEventListener('popstate', () => {
+            if (!/^\/audit-area\/[a-z_]+\/?$/.test(window.location.pathname)) return;
             const action = window.location.pathname.split('/').pop();
             this.sortOrder = new URLSearchParams(window.location.search).get('sort') === 'desc' ? 'desc' : 'asc';
             this.updateSortUi();
@@ -623,7 +644,7 @@ class AuditModule {
         if (!ok) return;
 
         deleteForm.action = '/rollbackreport/' + ReportId;
-        deleteForm.submit();
+        PageNav.submit(deleteForm, null, { refresh: true });
     }
 
     handleScroll() {
@@ -698,6 +719,7 @@ class AuditModule {
         const trackEl = progress?.querySelector('.export-progress-track');
         const barEl = progress?.querySelector('.export-progress-bar');
         const messageEl = progress?.querySelector('.export-progress-message');
+        const sceneEl = progress?.querySelector('.export-progress-scene');
         let busy = false;
 
         const selectedFormat = () => form.querySelector('input[name="format"]:checked')?.value;
@@ -707,6 +729,7 @@ class AuditModule {
             const pct = Math.max(0, Math.min(100, Math.round(value)));
             progress.hidden = false;
             progress.dataset.state = state;
+            sceneEl?.firstElementChild?.classList.toggle('is-done', state === 'success');
             if (statusEl) statusEl.textContent = status;
             if (percentEl) percentEl.textContent = `${pct}%`;
             if (barEl) barEl.style.width = `${pct}%`;
@@ -747,6 +770,9 @@ class AuditModule {
             // FormData собираем до блокировки полей: disabled-поля в неё не попадают
             const formData = new FormData(form);
             setBusy(true);
+            // Сцена своя у каждого формата (scenes.js).
+            if (sceneEl) sceneEl.innerHTML = Scenes.html(formData.get('format').toLowerCase());
+            const shown = new Promise(resolve => setTimeout(resolve, 2400));
             setProgress(0, 'Запуск экспорта...');
 
             try {
@@ -774,6 +800,7 @@ class AuditModule {
                 }
 
                 if (status === 'completed') {
+                    await shown;
                     setProgress(100, 'Архив готов', 'success', 'Скачивание началось');
                     window.location.href = `/api/export/download/${taskId}`;
                 }
@@ -979,7 +1006,7 @@ class AuditModule {
                     ${report.has_not ? '<span class="report-ticket-dot" title="Есть квитанция — отчёт можно перенести в другой статус" aria-label="Есть квитанция"></span>' : ''}
                 </td>
                 <td style="padding: 4px;">
-                    <button class="open-report-btn" onclick="window.location.href='/audit-area/fuel/${report.version_id}'">   
+                    <button class="open-report-btn" data-nav-href="/audit-area/fuel/${report.version_id}">   
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -990,14 +1017,14 @@ class AuditModule {
                 <td style="display: none;">
                     <input type="text" id="report_id" value="${report.id}" readonly>
                 </td>
-                <td>
+                <td data-full='${this.escapeHtml(report.organization_name)}'>
                     <input type="text" value='${this.escapeHtml(report.organization_name).toUpperCase()}' readonly style="width: 100%; border: none; background: transparent; text-transform: uppercase;">
                 </td>
                 <td>
                     <input type="text" value="${report.okpo}" readonly style="width: 100%; border: none; background: transparent;">
                 </td>
                 <td>
-                    <input type="text" value="${report.region_name}" readonly style="width: 100%; border: none; background: transparent;">
+                    <input type="text" value="${report.ynp || ''}" readonly style="width: 100%; border: none; background: transparent;">
                 </td>
                 <td>
                     <input type="text" value="${report.year}" readonly style="width: 100%; border: none; background: transparent;">
@@ -1006,12 +1033,13 @@ class AuditModule {
                     <input type="text" value="${report.quarter}" readonly style="width: 100%; border: none; background: transparent;">
                 </td>
                 <td>
-                    <input type="text" value="${formattedDate}" readonly style="width: 100%; border: none; background: transparent;">
+                    <input type="text" value="${report.region_name}" readonly style="width: 100%; border: none; background: transparent;">
                 </td>
                 <td>
                     ${this.getStatusBadge(report.status)}
                 </td>
                 <td>
+                    <input type="text" value="${formattedDate}" readonly style="width: 100%; border: none; background: transparent;">
                 </td>
             </tr>
         `;
@@ -1274,6 +1302,7 @@ class AuditModule {
             
             const response = await fetch(`/api/audit-data?${params}`);
             const data = await response.json();
+            if (this.pageSignal.aborted) return;
             
             if (data.success) {
                 this.allReports = data.reports;
@@ -1300,6 +1329,7 @@ class AuditModule {
                 this.updateDropdownFromUrl();
             }
         } catch (error) {
+            if (this.pageSignal.aborted) return;
             console.error('Error filtering reports:', error);
             if (loadingSpinner) loadingSpinner.style.display = 'none';
             this.showError('Ошибка фильтрации');
@@ -1374,10 +1404,11 @@ class AuditModule {
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
-        return div.innerHTML;
+        return div.innerHTML.replace(/'/g, '&#39;').replace(/"/g, '&quot;');
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     new AuditModule();
 });
+})();

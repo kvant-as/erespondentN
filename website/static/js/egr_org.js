@@ -98,8 +98,16 @@
                     submit.disabled = true;
                     submit.classList.add('is-loading');
                     var label = submit.querySelector('span');
-                    if (label && submit.dataset.loadingText) label.textContent = submit.dataset.loadingText;
+                    if (label && submit.dataset.loadingText) {
+                        submit.dataset.label = submit.dataset.label || label.textContent;
+                        label.textContent = submit.dataset.loadingText;
+                    }
                 }
+            });
+            // Сервер вернул ошибку, страница осталась (page-nav.js).
+            form.addEventListener('nav-form:done', function () {
+                var label = submit && submit.querySelector('span');
+                if (label && submit.dataset.label) label.textContent = submit.dataset.label;
             });
         }
     }

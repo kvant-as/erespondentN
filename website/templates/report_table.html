@@ -186,6 +186,14 @@
                 </button>
             </form>
             {% endif %}
+            {% if current_version.sent_time or current_version.tickets %}
+            <div class="review-modal-print">
+                <button type="button" class="app-btn app-btn--secondary track-toggle" data-track-toggle aria-expanded="false">
+                    {{ icons.icon_chevron_down() }}
+                    <span>Раскрыть все</span>
+                </button>
+            </div>
+            {% endif %}
             {{ icons.icon_close(cls='close') }}
         </div>
         {{ content.tickets_area(
@@ -507,5 +515,5 @@
 </div>
 {% endif %}
 
-<script type="module" src="{{ url_for('static', filename='js/report.js') }}"></script>
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
 {% endblock %}

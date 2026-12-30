@@ -1,15 +1,11 @@
+(function () {
 const mobileMenuToggle = document.getElementById('mobileMenuToggle');
 const faqMenu = document.getElementById('status-faqlist');
 
 if (mobileMenuToggle && faqMenu) {
     mobileMenuToggle.addEventListener('click', function() {
-        faqMenu.classList.toggle('mobile-open');
-        
-        if (faqMenu.classList.contains('mobile-open')) {
-            this.textContent = 'Скрыть категории вопросов';
-        } else {
-            this.textContent = 'Показать категории вопросов';
-        }
+        const opened = faqMenu.classList.toggle('mobile-open');
+        this.setAttribute('aria-expanded', String(opened));
     });
     
     // Закрытие меню при клике на вопрос на мобильных
@@ -17,7 +13,7 @@ if (mobileMenuToggle && faqMenu) {
         item.addEventListener('click', function() {
             if (window.innerWidth <= 768) {
                 faqMenu.classList.remove('mobile-open');
-                mobileMenuToggle.textContent = 'Показать категории вопросов';
+                mobileMenuToggle.setAttribute('aria-expanded', 'false');
             }
         });
     });
@@ -554,4 +550,4 @@ document.addEventListener('DOMContentLoaded', function() {
     //     });
     // });
 });
-
+})();

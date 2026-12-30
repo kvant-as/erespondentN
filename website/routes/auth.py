@@ -41,7 +41,6 @@ from ..models import (
     DirProduct, Sections, Ticket, Notification
 )
 
-from website.ecp import check_certificate_expiry
 from website.sessions import clear_session_cookie, create_login_response, session_required
 from common_models import current_utc_time, get_current_application_id
 from ..email import send_email

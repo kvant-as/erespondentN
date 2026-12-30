@@ -4,7 +4,7 @@ import os
 from flask import Blueprint, abort, current_app, make_response, render_template, redirect, url_for, flash, request, jsonify, session, get_flashed_messages
 from flask_login import current_user, login_required
 
-from website.ecp import check_certificate_expiry
+from website.ecp import CertificateError, check_certificate
 from website.export import generate_excel_report
 
 from website.report import (
@@ -62,6 +62,20 @@ def ticket_track_rows(version, tickets=None):
 
 def _can_review_reports(user):
     return bool(user.is_admin or user.is_region_auditor or user.is_reader)
+
+
+REVIEW_DECISIONS = ('Одобрен', 'Есть замечания', 'Готов к удалению')
+
+
+@views.app_template_global()
+def review_decision_is_recent(version):
+    """Решение по отчёту можно отменить в течение трёх месяцев."""
+    audit_time = version.audit_time
+    if audit_time is None:
+        return True
+    if not isinstance(audit_time, datetime):
+        audit_time = datetime.combine(audit_time, datetime.min.time())
+    return audit_time + timedelta(days=92) > current_utc_time()
 
 
 def _is_reviewer(user, report):
@@ -795,6 +809,7 @@ def api_audit_data():
                 'version_id': version.id,
                 'organization_name': row.organization.full_name,
                 'okpo': row.organization.okpo,
+                'ynp': row.organization.ynp,
                 'region_name': row.organization.region.name if row.organization.region else 'Не указан',
                 'year': row.year,
                 'quarter': row.quarter,
@@ -1387,6 +1402,38 @@ def agreed_version(id):
             flash('Необходимо пройти контроль', 'error')
         return redirect(request.referrer)
 
+def _check_sender_certificate(cert_file, report):
+    """Сертификат того, кто отправляет отчёт, сверяется с его ФИО и с УНП
+    организации, за которую отчёт подаётся."""
+    if not cert_file or not cert_file.filename:
+        raise CertificateError('Файл сертификата обязателен.')
+    if not cert_file.filename.lower().endswith('.cer'):
+        raise CertificateError('Неверный формат файла. Загрузите файл в формате .cer.')
+    return check_certificate(
+        cert_file,
+        last_name=current_user.last_name,
+        first_name=current_user.first_name,
+        patronymic_name=current_user.patronymic_name,
+        organization=report.organization,
+    )
+
+
+@views.route('/verify-certificate/<id>', methods=['POST'])
+@login_required
+@session_required
+def verify_certificate(id):
+    """Проверка сертификата в окне подписания (static/js/sign-modal.js).
+    Ничего не меняет: при отправке файл проверяется ещё раз."""
+    version = Version_report.query.filter_by(id=id).first()
+    if version is None or version.report is None or version.report.user_id != current_user.id:
+        return jsonify({'valid': False, 'error': 'Отправить можно только свой отчёт.'}), 403
+    try:
+        result = _check_sender_certificate(request.files.get('certificate'), version.report)
+    except CertificateError as exc:
+        return jsonify({'valid': False, 'error': str(exc)})
+    return jsonify({'valid': True, **result})
+
+
 @views.route('/send-version/<id>', methods=['POST'])
 @login_required 
 @session_required
@@ -1410,20 +1457,10 @@ def sent_version(id):
             flash('Необходимо согласовать', 'error')
             return redirect(request.referrer)
 
-        ALLOWED_EXTENSIONS = {'cer'}
-        def allowed_file(filename):
-            return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-        if not uploaded_file:
-            flash('Файл сертификата обязателен', 'error')
-            return redirect(request.referrer)
-
-        if not allowed_file(uploaded_file.filename):
-            flash('Неверный формат файла. Загрузите файл в формате .cer', 'error')
-            return redirect(request.referrer)
-
-        if not check_certificate_expiry(uploaded_file):
-            flash('Срок действия сертификата истёк или файл некорректен', 'error')
+        try:
+            _check_sender_certificate(uploaded_file, current_version.report)
+        except CertificateError as exc:
+            flash(str(exc), 'error')
             return redirect(request.referrer)
 
         current_version.status = 'Отправлен'
@@ -1439,7 +1476,7 @@ def sent_version(id):
                               begin_time=sent_at, user_id=current_user.id))
         db.session.commit()
 
-        flash('Сертификат валидный, отчет отправлен на проверку.', 'successful')
+        flash('Сертификат действителен, отчет отправлен на проверку.', 'successful')
         return redirect(request.referrer)
 
 @views.route('/cancel-sent-version/<id>', methods=['POST'])
@@ -1585,19 +1622,19 @@ def change_category_report():
             recipient_user = current_version.report.user
             if recipient_user is None:
                 flash(f'Пользователь с email {current_version.report.user.email} не найден', 'error')
-                return redirect(request.referrer or url_for('views.index'))
+                return redirect(request.referrer or url_for('views.beginPage'))
         except Exception as e:
             flash(f'Ошибка при поиске пользователя: {str(e)}', 'error')
-            return redirect(request.referrer or url_for('views.index'))
+            return redirect(request.referrer or url_for('views.beginPage'))
         
         try:
             report = Report.query.filter_by(id=current_version.report_id).first()
             if report is None:
                 flash(f'Отчет с ID {current_version.report_id} не найден', 'error')
-                return redirect(request.referrer or url_for('views.index'))
+                return redirect(request.referrer or url_for('views.beginPage'))
         except Exception as e:
             flash(f'Ошибка при поиске отчета: {str(e)}', 'error')
-            return redirect(request.referrer or url_for('views.index'))
+            return redirect(request.referrer or url_for('views.beginPage'))
         
         organization_name = report.organization.full_name if report and report.organization else "Неизвестная организация"
         
@@ -1617,44 +1654,39 @@ def change_category_report():
             status_itog = 'Готов к удалению'
         else:
             flash('Неизвестное действие', 'error')
-            return redirect(request.referrer or url_for('views.index'))
+            return redirect(request.referrer or url_for('views.beginPage'))
 
         try:
             email_ok = apply_review_decision(current_version, status_itog)
         except Exception as e:
             db.session.rollback()
             flash(f'Ошибка при обновлении статуса версии отчета: {str(e)}', 'error')
-            return redirect(request.referrer or url_for('views.index'))
+            return redirect(request.referrer or url_for('views.beginPage'))
         if not email_ok:
             flash('Статус изменен, но возникла ошибка при отправке уведомления на email.', 'warning')
         
         flash(f'Статус отчета "{organization_name}" за {report.year} год {report.quarter} квартал был изменен на «{status_itog}»', 'success')
-        return redirect(request.referrer or url_for('views.index'))
+        return redirect(request.referrer or url_for('views.beginPage'))
         
     except Exception as e:
         db.session.rollback()
         flash(f'Произошла ошибка: {str(e)}', 'error')
-        return redirect(request.referrer or url_for('views.index'))
+        return redirect(request.referrer or url_for('views.beginPage'))
         
 @views.route('/rollbackreport/<id>', methods=['POST'])
 @login_required 
 @session_required
 def rollbackreport(id):
     if request.method == 'POST':        
-        if current_user.is_reader:
+        if current_user.is_reader or not _can_review_reports(current_user):
             flash('У вас нет доступа к этому действию', 'error')
-            return redirect(request.referrer)
+            return redirect(request.referrer or url_for('views.beginPage'))
         
         current_version = Version_report.query.filter_by(report_id=id).first()
-        recipient_user = current_version.report.user
         if current_version:
-            if current_version.status != 'Отправлен':
-                if isinstance(current_version.audit_time, datetime):
-                    audit_time = current_version.audit_time
-                else:
-                    audit_time = datetime.combine(current_version.audit_time, datetime.min.time())
-
-                if audit_time + timedelta(days=92) <= current_utc_time():
+            recipient_user = current_version.report.user
+            if current_version.status in REVIEW_DECISIONS:
+                if not review_decision_is_recent(current_version):
                     flash('Прошло больше 3-ех месяцев, статус отчета изменить нельзя', 'error')
                 else:
                     from ..report import current_review_ticket, APPROVED_NOTE
@@ -1682,8 +1714,10 @@ def rollbackreport(id):
                         rep = current_version.report
                         return redirect(url_for('views.audit_area', status='not_viewed', year=rep.year,
                                                 quarter=rep.quarter, report=rep.id))
-            else:
+            elif current_version.status == 'Отправлен':
                 flash('Статус отчёта уже установлен как «Непросмотренный»', 'error')
+            else:
+                flash('Организация уже исправляет отчёт, отменить решение нельзя', 'error')
             return redirect(request.referrer)
         else:
             flash('Отчет не найден', 'error')

@@ -33,12 +33,12 @@ def person_of(user):
 
 
 def track_rows(version, tickets=None):
-    """Список строк: kind, type_label, org, org_name, person, badge_cls,
+    """Список строк: kind, type_label, org, org_name, person, email, badge_cls,
     badge_label, date (datetime или None), note."""
     report = version.report
     org = report.organization if report else None
     org_name = org.full_name if org else '—'
-    author_person = person_of(report.user if report else None)
+    author = report.user if report else None
     review_org = review_org_for(report)
     if review_org:
         review_org_name = review_org.short_name or review_org.full_name.split(' по надзору')[0]
@@ -65,19 +65,19 @@ def track_rows(version, tickets=None):
 
     rows = []
 
-    def row(kind, type_label, o, o_name, person, badge_cls, badge_label, date, note):
+    def row(kind, type_label, o, o_name, user, badge_cls, badge_label, date, note):
         rows.append({'kind': kind, 'type_label': type_label, 'org': o, 'org_name': o_name,
-                     'person': person or '', 'badge_cls': badge_cls, 'badge_label': badge_label,
+                     'person': person_of(user), 'email': (user.email or '') if user else '',
+                     'badge_cls': badge_cls, 'badge_label': badge_label,
                      'date': date, 'note': note or ''})
 
     def org_row(kind, type_label, t, badge_label, date, note=''):
-        row(kind, type_label, org, org_name, person_of(t.user) if t else author_person or '',
-            'status-draft', badge_label, date, note)
-        if t and not rows[-1]['person']:
-            rows[-1]['person'] = author_person
+        # Автор шага неизвестен или без ФИО и телефона — показываем автора отчёта.
+        user = t.user if t and person_of(t.user) else author
+        row(kind, type_label, org, org_name, user, 'status-draft', badge_label, date, note)
 
     def review_row(kind, badge_cls, badge_label, t, date, note):
-        row(kind, 'Решение проверки', review_org, review_org_name, person_of(t.user) if t else '',
+        row(kind, 'Решение проверки', review_org, review_org_name, t.user if t else None,
             badge_cls, badge_label, date, note)
 
     def past(t):
